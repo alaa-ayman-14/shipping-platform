@@ -1,0 +1,17 @@
+# Compiled outputs
+out/
+target/
+*.class
+*.jar
+
+# IntelliJ user-specific state (prevents merge conflicts)
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/dictionaries/
+.idea/shelf/
+*.iws
+
+# OS files
+Thumbs.db
+.DS_Store
