@@ -1,0 +1,538 @@
+package ui;
+
+import auth.Address;
+import auth.User;
+import facade.ShippingPlatformFacade;
+
+import javax.swing.*;
+import javax.swing.border.Border;
+import javax.swing.border.CompoundBorder;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
+import javax.swing.border.MatteBorder;
+import java.awt.*;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.font.TextAttribute;
+import java.util.Map;
+
+public class DashboardForm {
+    // Trust & Precision Palette
+    private static final Color DEEP_NAVY = new Color(0x0F, 0x29, 0x4A);
+    private static final Color NAVY_HOVER = new Color(0x18, 0x3B, 0x66);
+    private static final Color ELECTRIC_CYAN = new Color(0x00, 0xA8, 0xE8);
+    private static final Color SLATE_GRAY = new Color(0x47, 0x55, 0x69);
+    private static final Color COOL_MIST = new Color(0xF8, 0xFA, 0xFC);
+    private static final Color PURE_WHITE = Color.WHITE;
+    private static final Color BORDER_LIGHT = new Color(0xE2, 0xE8, 0xF0);
+    private static final Color BORDER_INPUT = new Color(0xCB, 0xD5, 0xE1);
+    private static final Color ERROR_RED = new Color(0xDC, 0x26, 0x26);
+    private static final Color SUCCESS_GREEN = new Color(0x15, 0x80, 0x3D);
+
+    private final JPanel rootPanel;
+    private final ShippingPlatformFacade facade;
+
+    private final CardLayout contentLayout = new CardLayout();
+    private final JPanel contentCards = new JPanel(contentLayout);
+    private JButton overviewNavBtn;
+    private JButton addressNavBtn;
+
+    private final DefaultListModel<Address> listModel = new DefaultListModel<>();
+    private final JList<Address> addressList = new JList<>(listModel);
+
+    private final JTextField labelField = createStyledTextField();
+    private final JTextField contactField = createStyledTextField();
+    private final JTextField phoneField = createStyledTextField();
+    private final JTextField streetField = createStyledTextField();
+    private final JTextField cityField = createStyledTextField();
+    private final JTextField countryField = createStyledTextField();
+
+    public DashboardForm(ShippingPlatformFacade facade, Runnable onLogout) {
+        this.facade = facade;
+        rootPanel = new JPanel(new BorderLayout());
+        rootPanel.setBackground(COOL_MIST);
+
+        rootPanel.add(buildTopNavBar(onLogout), BorderLayout.NORTH);
+
+        contentCards.setBackground(COOL_MIST);
+        contentCards.add(buildOverviewPage(), "OVERVIEW");
+        contentCards.add(buildAddressBookPage(), "ADDRESSES");
+        rootPanel.add(contentCards, BorderLayout.CENTER);
+
+        setActiveTab("OVERVIEW");
+        refreshAddresses();
+    }
+
+    private JPanel buildTopNavBar(Runnable onLogout) {
+        JPanel nav = new JPanel(new BorderLayout());
+        nav.setBackground(DEEP_NAVY);
+        nav.setPreferredSize(new Dimension(0, 56));
+        nav.setBorder(new EmptyBorder(0, 24, 0, 24));
+
+        // Left: Wordmark + Navigation Tabs
+        JPanel leftCluster = new JPanel(new FlowLayout(FlowLayout.LEFT, 24, 0));
+        leftCluster.setOpaque(false);
+
+        Font wordmarkFont = new Font("Segoe UI", Font.BOLD, 20)
+                .deriveFont(Map.of(TextAttribute.TRACKING, -0.03));
+        JLabel brand = new JLabel("Cartage");
+        brand.setForeground(PURE_WHITE);
+        brand.setFont(wordmarkFont);
+        brand.setBorder(new EmptyBorder(14, 0, 14, 8));
+
+        overviewNavBtn = createNavTabButton("Overview");
+        addressNavBtn = createNavTabButton("Address Book");
+
+        overviewNavBtn.addActionListener(e -> setActiveTab("OVERVIEW"));
+        addressNavBtn.addActionListener(e -> setActiveTab("ADDRESSES"));
+
+        leftCluster.add(brand);
+        leftCluster.add(overviewNavBtn);
+        leftCluster.add(addressNavBtn);
+
+        // Right: User info + Role badge + Sign Out
+        JPanel rightCluster = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 12));
+        rightCluster.setOpaque(false);
+
+        User currentUser = facade.getCurrentUser();
+        JLabel userNameLabel = new JLabel(currentUser.getName());
+        userNameLabel.setForeground(PURE_WHITE);
+        userNameLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+
+        JLabel roleBadge = new JLabel(currentUser.getRole().name());
+        roleBadge.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        roleBadge.setForeground(DEEP_NAVY);
+        roleBadge.setBackground(ELECTRIC_CYAN);
+        roleBadge.setOpaque(true);
+        roleBadge.setBorder(new EmptyBorder(3, 8, 3, 8));
+
+        JButton logoutBtn = createHeaderButton("Sign out");
+        logoutBtn.addActionListener(e -> {
+            facade.logout();
+            onLogout.run();
+        });
+
+        rightCluster.add(userNameLabel);
+        rightCluster.add(roleBadge);
+        rightCluster.add(logoutBtn);
+
+        nav.add(leftCluster, BorderLayout.WEST);
+        nav.add(rightCluster, BorderLayout.EAST);
+        return nav;
+    }
+
+    private JButton createNavTabButton(String text) {
+        JButton btn = new JButton(text);
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btn.setForeground(new Color(0xCB, 0xD5, 0xE1));
+        btn.setPreferredSize(new Dimension(115, 56));
+        btn.setContentAreaFilled(false);
+        btn.setFocusPainted(false);
+        btn.setBorder(new EmptyBorder(0, 4, 0, 4));
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return btn;
+    }
+
+    private void setActiveTab(String tabKey) {
+        contentLayout.show(contentCards, tabKey);
+
+        boolean isOverview = "OVERVIEW".equals(tabKey);
+        overviewNavBtn.setForeground(isOverview ? PURE_WHITE : new Color(0x94, 0xA3, 0xB8));
+        overviewNavBtn.setBorder(isOverview
+                ? new MatteBorder(0, 0, 3, 0, ELECTRIC_CYAN)
+                : new EmptyBorder(0, 0, 3, 0));
+
+        addressNavBtn.setForeground(!isOverview ? PURE_WHITE : new Color(0x94, 0xA3, 0xB8));
+        addressNavBtn.setBorder(!isOverview
+                ? new MatteBorder(0, 0, 3, 0, ELECTRIC_CYAN)
+                : new EmptyBorder(0, 0, 3, 0));
+    }
+
+    private JPanel buildOverviewPage() {
+        JPanel page = new JPanel(new GridBagLayout());
+        page.setBackground(COOL_MIST);
+        page.setBorder(new EmptyBorder(24, 24, 24, 24));
+
+        JPanel card = new JPanel(new GridBagLayout());
+        card.setBackground(PURE_WHITE);
+        card.setPreferredSize(new Dimension(560, 290));
+        card.setBorder(new CompoundBorder(
+                new LineBorder(BORDER_LIGHT, 1),
+                new EmptyBorder(28, 32, 28, 32)
+        ));
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
+
+        User user = facade.getCurrentUser();
+
+        gbc.gridy = 0;
+        gbc.insets = new Insets(0, 0, 6, 0);
+        JLabel title = new JLabel("Welcome, " + user.getName());
+        title.setFont(new Font("Segoe UI", Font.BOLD, 21));
+        title.setForeground(DEEP_NAVY);
+        card.add(title, gbc);
+
+        gbc.gridy = 1;
+        gbc.insets = new Insets(0, 0, 20, 0);
+        JLabel desc = new JLabel("<html><body style='width: 460px;'>"
+                + "Your workspace is active. Rate comparison, shipment booking, dispatch queues, "
+                + "tracking updates, and claims will appear here as subsequent modules are integrated."
+                + "</body></html>");
+        desc.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        desc.setForeground(SLATE_GRAY);
+        card.add(desc, gbc);
+
+        // Protection Proxy Verification Panel
+        JPanel proxyBox = new JPanel(new BorderLayout(0, 10));
+        proxyBox.setBackground(COOL_MIST);
+        proxyBox.setBorder(new CompoundBorder(
+                new LineBorder(BORDER_LIGHT, 1),
+                new EmptyBorder(14, 16, 14, 16)
+        ));
+
+        JLabel proxyHeading = new JLabel("Role Access Check (Protection Proxy)");
+        proxyHeading.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        proxyHeading.setForeground(DEEP_NAVY);
+
+        JLabel proxyFeedback = new JLabel("Test role enforcement for " + user.getRole() + ".");
+        proxyFeedback.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        proxyFeedback.setForeground(SLATE_GRAY);
+
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        btnRow.setOpaque(false);
+
+        JButton testBookBtn = createPrimaryButton("Book Shipment", 145, 34);
+        JButton testCancelBtn = createSecondaryButton("Cancel Pickup", 145, 34);
+
+        testBookBtn.addActionListener(e -> {
+            try {
+                String msg = facade.getProtectedService().bookShipment("SHP-1001");
+                proxyFeedback.setForeground(SUCCESS_GREEN);
+                proxyFeedback.setText(msg);
+            } catch (SecurityException ex) {
+                proxyFeedback.setForeground(ERROR_RED);
+                proxyFeedback.setText(ex.getMessage());
+            }
+        });
+
+        testCancelBtn.addActionListener(e -> {
+            try {
+                String msg = facade.getProtectedService().cancelPickup("SHP-1001");
+                proxyFeedback.setForeground(SUCCESS_GREEN);
+                proxyFeedback.setText(msg);
+            } catch (SecurityException ex) {
+                proxyFeedback.setForeground(ERROR_RED);
+                proxyFeedback.setText(ex.getMessage());
+            }
+        });
+
+        btnRow.add(testBookBtn);
+        btnRow.add(testCancelBtn);
+
+        proxyBox.add(proxyHeading, BorderLayout.NORTH);
+        proxyBox.add(btnRow, BorderLayout.CENTER);
+        proxyBox.add(proxyFeedback, BorderLayout.SOUTH);
+
+        gbc.gridy = 2;
+        gbc.insets = new Insets(0, 0, 0, 0);
+        card.add(proxyBox, gbc);
+
+        page.add(card);
+        return page;
+    }
+
+    private JPanel buildAddressBookPage() {
+        JPanel page = new JPanel(new GridBagLayout());
+        page.setBackground(COOL_MIST);
+        page.setBorder(new EmptyBorder(20, 24, 20, 24));
+
+        GridBagConstraints outer = new GridBagConstraints();
+        outer.gridy = 0;
+        outer.fill = GridBagConstraints.BOTH;
+        outer.weighty = 1.0;
+
+        // Left Card: Saved Addresses
+        JPanel listCard = new JPanel(new BorderLayout(0, 12));
+        listCard.setBackground(PURE_WHITE);
+        listCard.setBorder(new CompoundBorder(
+                new LineBorder(BORDER_LIGHT, 1),
+                new EmptyBorder(20, 20, 20, 20)
+        ));
+
+        JLabel listTitle = new JLabel("Saved Addresses");
+        listTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        listTitle.setForeground(DEEP_NAVY);
+
+        addressList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        addressList.setBackground(PURE_WHITE);
+        addressList.setCellRenderer(new AddressCellRenderer());
+
+        JScrollPane scrollPane = new JScrollPane(addressList);
+        scrollPane.setBorder(new LineBorder(BORDER_LIGHT, 1));
+
+        JButton cloneBtn = createSecondaryButton("Duplicate Selected", 0, 36);
+        cloneBtn.addActionListener(e -> {
+            Address selected = addressList.getSelectedValue();
+            if (selected == null) {
+                JOptionPane.showMessageDialog(rootPanel, "Select an address from the list first.", "No Selection", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            facade.cloneAddress(selected.getAddressId());
+            refreshAddresses();
+        });
+
+        listCard.add(listTitle, BorderLayout.NORTH);
+        listCard.add(scrollPane, BorderLayout.CENTER);
+        listCard.add(cloneBtn, BorderLayout.SOUTH);
+
+        // Right Card: Add New Address
+        JPanel formCard = new JPanel(new GridBagLayout());
+        formCard.setBackground(PURE_WHITE);
+        formCard.setBorder(new CompoundBorder(
+                new LineBorder(BORDER_LIGHT, 1),
+                new EmptyBorder(20, 22, 20, 22)
+        ));
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
+
+        int row = 0;
+        JLabel formTitle = new JLabel("New Address");
+        formTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        formTitle.setForeground(DEEP_NAVY);
+        gbc.gridy = row++;
+        gbc.insets = new Insets(0, 0, 12, 0);
+        formCard.add(formTitle, gbc);
+
+        row = addCompactField(formCard, gbc, row, "Label (e.g. Warehouse, Home)", labelField);
+        row = addCompactField(formCard, gbc, row, "Contact name", contactField);
+        row = addCompactField(formCard, gbc, row, "Phone number", phoneField);
+        row = addCompactField(formCard, gbc, row, "Street address", streetField);
+
+        // City + Country side by side
+        JPanel cityCountryRow = new JPanel(new GridBagLayout());
+        cityCountryRow.setOpaque(false);
+        GridBagConstraints cc = new GridBagConstraints();
+        cc.gridy = 0;
+        cc.fill = GridBagConstraints.HORIZONTAL;
+        cc.weightx = 0.5;
+
+        cc.gridx = 0;
+        cc.insets = new Insets(0, 0, 3, 8);
+        cityCountryRow.add(createFieldLabel("City"), cc);
+
+        cc.gridx = 1;
+        cc.insets = new Insets(0, 0, 3, 0);
+        cityCountryRow.add(createFieldLabel("Country"), cc);
+
+        cc.gridy = 1;
+        cc.gridx = 0;
+        cc.insets = new Insets(0, 0, 0, 8);
+        cityCountryRow.add(cityField, cc);
+
+        cc.gridx = 1;
+        cc.insets = new Insets(0, 0, 0, 0);
+        cityCountryRow.add(countryField, cc);
+
+        gbc.gridy = row++;
+        gbc.insets = new Insets(0, 0, 14, 0);
+        formCard.add(cityCountryRow, gbc);
+
+        JButton addBtn = createPrimaryButton("Save Address", 0, 36);
+        addBtn.addActionListener(e -> {
+            if (labelField.getText().trim().isEmpty() || streetField.getText().trim().isEmpty()) {
+                JOptionPane.showMessageDialog(rootPanel, "Label and Street address are required.", "Missing Fields", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            facade.addAddress(
+                    labelField.getText().trim(),
+                    contactField.getText().trim(),
+                    phoneField.getText().trim(),
+                    streetField.getText().trim(),
+                    cityField.getText().trim(),
+                    countryField.getText().trim()
+            );
+            labelField.setText("");
+            contactField.setText("");
+            phoneField.setText("");
+            streetField.setText("");
+            cityField.setText("");
+            countryField.setText("");
+            refreshAddresses();
+        });
+
+        gbc.gridy = row;
+        gbc.insets = new Insets(0, 0, 0, 0);
+        formCard.add(addBtn, gbc);
+
+        outer.gridx = 0;
+        outer.weightx = 0.54;
+        outer.insets = new Insets(0, 0, 0, 16);
+        page.add(listCard, outer);
+
+        outer.gridx = 1;
+        outer.weightx = 0.46;
+        outer.insets = new Insets(0, 0, 0, 0);
+        page.add(formCard, outer);
+
+        return page;
+    }
+
+    private int addCompactField(JPanel panel, GridBagConstraints gbc, int row, String labelText, JTextField field) {
+        gbc.gridy = row++;
+        gbc.insets = new Insets(0, 0, 3, 0);
+        panel.add(createFieldLabel(labelText), gbc);
+
+        gbc.gridy = row++;
+        gbc.insets = new Insets(0, 0, 8, 0);
+        panel.add(field, gbc);
+        return row;
+    }
+
+    private void refreshAddresses() {
+        listModel.clear();
+        for (Address addr : facade.getCurrentUserAddresses()) {
+            listModel.addElement(addr);
+        }
+    }
+
+    // --- Styled UI Helpers ---
+
+    private JLabel createFieldLabel(String text) {
+        JLabel label = new JLabel(text);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        label.setForeground(DEEP_NAVY);
+        return label;
+    }
+
+    private JTextField createStyledTextField() {
+        JTextField field = new JTextField();
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        field.setForeground(DEEP_NAVY);
+        field.setBackground(PURE_WHITE);
+        field.setPreferredSize(new Dimension(0, 32));
+
+        Border defaultBorder = new CompoundBorder(
+                new LineBorder(BORDER_INPUT, 1),
+                new EmptyBorder(4, 9, 4, 9)
+        );
+        Border focusBorder = new CompoundBorder(
+                new LineBorder(ELECTRIC_CYAN, 2),
+                new EmptyBorder(3, 8, 3, 8)
+        );
+        field.setBorder(defaultBorder);
+
+        field.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                field.setBorder(focusBorder);
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
+                field.setBorder(defaultBorder);
+            }
+        });
+        return field;
+    }
+
+    private JButton createPrimaryButton(String text, int width, int height) {
+        JButton btn = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                Color bg = getModel().isPressed() ? new Color(0x09, 0x1B, 0x32)
+                        : getModel().isRollover() ? NAVY_HOVER
+                        : DEEP_NAVY;
+                g2.setColor(bg);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 6, 6);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btn.setForeground(PURE_WHITE);
+        btn.setPreferredSize(new Dimension(width, height));
+        btn.setContentAreaFilled(false);
+        btn.setBorderPainted(false);
+        btn.setFocusPainted(false);
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return btn;
+    }
+
+    private JButton createSecondaryButton(String text, int width, int height) {
+        JButton btn = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(getModel().isRollover() ? COOL_MIST : PURE_WHITE);
+                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 6, 6);
+                g2.setColor(BORDER_INPUT);
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 6, 6);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btn.setForeground(DEEP_NAVY);
+        btn.setPreferredSize(new Dimension(width, height));
+        btn.setContentAreaFilled(false);
+        btn.setBorderPainted(false);
+        btn.setFocusPainted(false);
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return btn;
+    }
+
+    private JButton createHeaderButton(String text) {
+        JButton btn = new JButton(text);
+        btn.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        btn.setForeground(PURE_WHITE);
+        btn.setBackground(NAVY_HOVER);
+        btn.setPreferredSize(new Dimension(78, 30));
+        btn.setFocusPainted(false);
+        btn.setBorder(new LineBorder(new Color(0x2B, 0x4C, 0x75), 1));
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return btn;
+    }
+
+    private static class AddressCellRenderer extends JPanel implements ListCellRenderer<Address> {
+        private final JLabel titleLabel = new JLabel();
+        private final JLabel detailLabel = new JLabel();
+
+        public AddressCellRenderer() {
+            setLayout(new BorderLayout(0, 3));
+            titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
+            detailLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            add(titleLabel, BorderLayout.NORTH);
+            add(detailLabel, BorderLayout.SOUTH);
+        }
+
+        @Override
+        public Component getListCellRendererComponent(JList<? extends Address> list, Address addr,
+                                                      int index, boolean isSelected, boolean cellHasFocus) {
+            titleLabel.setText(addr.getLabel() + "  (" + addr.getAddressId() + ")");
+            detailLabel.setText(addr.getContactName() + " • " + addr.getStreet() + ", " + addr.getCity());
+
+            setBackground(isSelected ? new Color(0xE0, 0xF2, 0xFE) : PURE_WHITE);
+            titleLabel.setForeground(DEEP_NAVY);
+            detailLabel.setForeground(SLATE_GRAY);
+
+            setBorder(new CompoundBorder(
+                    new MatteBorder(0, isSelected ? 3 : 0, 1, 0, isSelected ? ELECTRIC_CYAN : BORDER_LIGHT),
+                    new EmptyBorder(10, isSelected ? 11 : 14, 10, 14)
+            ));
+            return this;
+        }
+    }
+
+    public JPanel getRootPanel() {
+        return rootPanel;
+    }
+}
