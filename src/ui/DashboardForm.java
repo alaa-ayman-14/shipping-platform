@@ -40,6 +40,9 @@ public class DashboardForm {
     private JButton dispatchNavBtn;
     private PickupDispatchPanel dispatchPanel;
 
+    private JButton shipmentsNavBtn;
+    private ShipmentCreationPanel shipmentsPanel;
+
     private final DefaultListModel<Address> listModel = new DefaultListModel<>();
     private final JList<Address> addressList = new JList<>(listModel);
 
@@ -63,6 +66,9 @@ public class DashboardForm {
 
         dispatchPanel = new PickupDispatchPanel(facade);
         contentCards.add(dispatchPanel, "DISPATCH");
+
+        shipmentsPanel = new ShipmentCreationPanel(facade);
+        contentCards.add(shipmentsPanel, "SHIPMENTS");
 
         rootPanel.add(contentCards, BorderLayout.CENTER);
 
@@ -96,6 +102,7 @@ public class DashboardForm {
         leftCluster.add(brand);
         leftCluster.add(overviewNavBtn);
         leftCluster.add(addressNavBtn);
+
         // Dispatch button
         dispatchNavBtn = createNavTabButton("Dispatch");
         dispatchNavBtn.addActionListener(e -> {
@@ -103,6 +110,15 @@ public class DashboardForm {
             setActiveTab("DISPATCH");
         });
         leftCluster.add(dispatchNavBtn);
+
+        // Shipments button
+        shipmentsNavBtn = createNavTabButton("Shipments");
+        shipmentsNavBtn.addActionListener(e -> {
+            shipmentsPanel.refreshView();
+            setActiveTab("SHIPMENTS");
+        });
+        leftCluster.add(shipmentsNavBtn);
+
         // Right: User info + Role badge + Sign Out
         JPanel rightCluster = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 12));
         rightCluster.setOpaque(false);
@@ -151,6 +167,7 @@ public class DashboardForm {
         styleNavTab(overviewNavBtn, "OVERVIEW".equals(tabKey));
         styleNavTab(addressNavBtn, "ADDRESSES".equals(tabKey));
         styleNavTab(dispatchNavBtn, "DISPATCH".equals(tabKey));
+        styleNavTab(shipmentsNavBtn, "SHIPMENTS".equals(tabKey));
     }
 
     private void styleNavTab(JButton btn, boolean active) {
