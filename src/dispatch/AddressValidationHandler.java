@@ -8,16 +8,24 @@ public class AddressValidationHandler extends ValidationHandler {
 
     @Override
     protected void check(PickupRequest request) {
-        Address address = request.getOriginAddress();
-        if (address == null) {
-            throw new IllegalArgumentException("Validation Failed: Pickup address is missing.");
+        validateAddress(request.getOriginAddress(), "Sender (Pickup)");
+
+        if (request.getDestinationAddress() != null) {
+            validateAddress(request.getDestinationAddress(), "Receiver (Destination)");
         }
-        if (address.getStreet() == null || address.getStreet().trim().isEmpty()) {
-            throw new IllegalArgumentException("Validation Failed: Street address cannot be empty.");
+    }
+
+    private void validateAddress(Address addr, String roleLabel) {
+        if (addr == null) {
+            throw new IllegalArgumentException("Validation Failed: " + roleLabel + " address is missing.");
         }
-        if (address.getCity() == null || !SUPPORTED_CITIES.contains(address.getCity().trim().toLowerCase())) {
+        if (addr.getStreet() == null || addr.getStreet().trim().isEmpty()) {
+            throw new IllegalArgumentException("Validation Failed: " + roleLabel + " street address cannot be empty.");
+        }
+        if (addr.getCity() == null || !SUPPORTED_CITIES.contains(addr.getCity().trim().toLowerCase())) {
             throw new IllegalArgumentException(
-                    "Validation Failed: City '" + address.getCity() + "' is outside supported dispatch zones (Cairo, Giza, Alexandria).");
+                    "Validation Failed: " + roleLabel + " city '" + addr.getCity()
+                            + "' is outside supported zones (Cairo, Giza, Alexandria).");
         }
     }
 }

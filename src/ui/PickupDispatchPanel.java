@@ -51,7 +51,7 @@ public class PickupDispatchPanel extends JPanel {
         ));
 
         // Header row
-        JPanel headerRow = new JPanel(new BorderLayout());
+        JPanel headerRow = new JPanel(new GridLayout(2, 1, 0, 4));
         headerRow.setOpaque(false);
 
         JLabel title = new JLabel("Pickup & Dispatch Operations");
@@ -62,8 +62,8 @@ public class PickupDispatchPanel extends JPanel {
         feedbackLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         feedbackLabel.setForeground(SLATE_GRAY);
 
-        headerRow.add(title, BorderLayout.WEST);
-        headerRow.add(feedbackLabel, BorderLayout.EAST);
+        headerRow.add(title);
+        headerRow.add(feedbackLabel);
 
         // Table
         String[] columns = {"Pickup ID", "Shipment ID", "City", "Street", "Weight (kg)", "Scheduled Slot", "Status"};

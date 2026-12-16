@@ -1,26 +1,30 @@
 package dispatch;
 
 import auth.Address;
-
-import java.io.Serial;
 import java.io.Serializable;
 
 public class PickupRequest implements Serializable {
-    @Serial
-    private static final long serialVersionUID = 1L;  //to save data in a file later
+    private static final long serialVersionUID = 1L;
 
     private final String pickupId;
     private final String shipmentId;
-    private Address originAddress;
+    private Address originAddress;       // Sender (Pickup location)
+    private Address destinationAddress;  // Receiver (Delivery destination)
     private double totalWeightKg;
-    private String scheduledSlot; // Expected format: "YYYY-MM-DD HH:mm"
+    private String scheduledSlot;
     private PickupStatus status;
 
     public PickupRequest(String pickupId, String shipmentId, Address originAddress,
                          double totalWeightKg, String scheduledSlot) {
+        this(pickupId, shipmentId, originAddress, null, totalWeightKg, scheduledSlot);
+    }
+
+    public PickupRequest(String pickupId, String shipmentId, Address originAddress,
+                         Address destinationAddress, double totalWeightKg, String scheduledSlot) {
         this.pickupId = pickupId;
         this.shipmentId = shipmentId;
         this.originAddress = originAddress;
+        this.destinationAddress = destinationAddress;
         this.totalWeightKg = totalWeightKg;
         this.scheduledSlot = scheduledSlot;
         this.status = PickupStatus.PENDING;
@@ -31,6 +35,9 @@ public class PickupRequest implements Serializable {
 
     public Address getOriginAddress() { return originAddress; }
     public void setOriginAddress(Address originAddress) { this.originAddress = originAddress; }
+
+    public Address getDestinationAddress() { return destinationAddress; }
+    public void setDestinationAddress(Address destinationAddress) { this.destinationAddress = destinationAddress; }
 
     public double getTotalWeightKg() { return totalWeightKg; }
     public void setTotalWeightKg(double totalWeightKg) { this.totalWeightKg = totalWeightKg; }

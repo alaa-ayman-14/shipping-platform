@@ -74,6 +74,9 @@ public class ShipmentBuilder {
         if (recipientAddress == null) {
             throw new IllegalStateException("Recipient address is required to build a shipment.");
         }
+        if (senderAddress.getAddressId().equals(recipientAddress.getAddressId())) {
+            throw new IllegalStateException("Sender and recipient addresses cannot be the same.");
+        }
         if (cargo == null || cargo.getItemCount() == 0 || cargo.getWeightKg() <= 0) {
             throw new IllegalStateException("Shipment must contain at least one valid parcel.");
         }

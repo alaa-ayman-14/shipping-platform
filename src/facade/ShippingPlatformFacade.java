@@ -87,7 +87,7 @@ public class ShippingPlatformFacade {
         createdShipments.add(shipment);
 
         // 2. Automatically enqueue a corresponding PickupRequest into DispatchInvoker
-        String pickupId = "PCK-" + (1005 + createdShipments.size());
+        String pickupId = "PCK-" + (1001 + createdShipments.size());
         PickupRequest pickupRequest = new PickupRequest(
                 pickupId,
                 shipment.getShipmentId(),
