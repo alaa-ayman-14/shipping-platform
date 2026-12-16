@@ -66,6 +66,7 @@ public class ShippingPlatformFacade {
         return new ShipmentServiceProxy(realShipmentService, authService.getCurrentUser());
     }
 
+    // --- Shipment Creation & Consolidation Operations (Composite + Builder) ---
 
     public Shipment createShipment(Address sender, Address recipient, ShipmentComponent cargo,
                                    String courier, String serviceTier, String pickupSlot,
@@ -81,8 +82,21 @@ public class ShippingPlatformFacade {
                 .withCashOnDelivery(cod)
                 .build();
 
+        // 1. Enforce Role Protection Proxy before finalizing booking
         getProtectedService().bookShipment(shipment.getShipmentId());
         createdShipments.add(shipment);
+
+        // 2. Automatically enqueue a corresponding PickupRequest into DispatchInvoker
+        String pickupId = "PCK-" + (1005 + createdShipments.size());
+        PickupRequest pickupRequest = new PickupRequest(
+                pickupId,
+                shipment.getShipmentId(),
+                shipment.getSenderAddress(),
+                shipment.getTotalWeightKg(),
+                shipment.getPickupSlot()
+        );
+        dispatchInvoker.addPickup(pickupRequest);
+
         return shipment;
     }
 
@@ -90,6 +104,7 @@ public class ShippingPlatformFacade {
         return Collections.unmodifiableList(createdShipments);
     }
 
+    // --- Pickup & Dispatch Operations ---
 
     public List<PickupRequest> getAllPickups() {
         return dispatchInvoker.getPickups();
