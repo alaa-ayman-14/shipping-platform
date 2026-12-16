@@ -3,7 +3,12 @@ package facade;
 import auth.*;
 import dispatch.DispatchInvoker;
 import dispatch.PickupRequest;
+import shipments.Shipment;
+import shipments.ShipmentBuilder;
+import shipments.ShipmentComponent;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -11,6 +16,7 @@ public class ShippingPlatformFacade {
     private final AuthService authService;
     private final DispatchInvoker dispatchInvoker;
     private final ShipmentService realShipmentService;
+    private final List<Shipment> createdShipments = new ArrayList<>();
 
     public ShippingPlatformFacade() {
         this.authService = new AuthService();
@@ -60,7 +66,30 @@ public class ShippingPlatformFacade {
         return new ShipmentServiceProxy(realShipmentService, authService.getCurrentUser());
     }
 
-    // --- Pickup & Dispatch Operations ---
+
+    public Shipment createShipment(Address sender, Address recipient, ShipmentComponent cargo,
+                                   String courier, String serviceTier, String pickupSlot,
+                                   boolean insured, boolean fragile, boolean cod) {
+        Shipment shipment = new ShipmentBuilder()
+                .fromSender(sender)
+                .toRecipient(recipient)
+                .withCargo(cargo)
+                .viaCourier(courier, serviceTier)
+                .atPickupSlot(pickupSlot)
+                .withInsurance(insured)
+                .withFragileHandling(fragile)
+                .withCashOnDelivery(cod)
+                .build();
+
+        getProtectedService().bookShipment(shipment.getShipmentId());
+        createdShipments.add(shipment);
+        return shipment;
+    }
+
+    public List<Shipment> getCreatedShipments() {
+        return Collections.unmodifiableList(createdShipments);
+    }
+
 
     public List<PickupRequest> getAllPickups() {
         return dispatchInvoker.getPickups();
