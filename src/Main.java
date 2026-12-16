@@ -13,7 +13,7 @@ public class Main {
             facade = new ShippingPlatformFacade();
             frame = new JFrame("Cartage");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.setSize(880, 560);
+            frame.setSize(1040, 640);
             frame.setLocationRelativeTo(null);
 
             showLogin();

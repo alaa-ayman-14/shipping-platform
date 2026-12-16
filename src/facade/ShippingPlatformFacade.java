@@ -1,16 +1,21 @@
 package facade;
 
 import auth.*;
+import dispatch.DispatchInvoker;
+import dispatch.PickupRequest;
+
 import java.util.List;
 import java.util.UUID;
 
 public class ShippingPlatformFacade {
     private final AuthService authService;
+    private final DispatchInvoker dispatchInvoker;
     private final ShipmentService realShipmentService;
 
     public ShippingPlatformFacade() {
         this.authService = new AuthService();
-        this.realShipmentService = new RealShipmentService();
+        this.dispatchInvoker = new DispatchInvoker();
+        this.realShipmentService = new RealShipmentService(dispatchInvoker);
     }
 
     public User login(String email, String password) {
@@ -53,5 +58,49 @@ public class ShippingPlatformFacade {
 
     public ShipmentService getProtectedService() {
         return new ShipmentServiceProxy(realShipmentService, authService.getCurrentUser());
+    }
+
+    // --- Pickup & Dispatch Operations ---
+
+    public List<PickupRequest> getAllPickups() {
+        return dispatchInvoker.getPickups();
+    }
+
+    public List<String> getDispatchAuditLog() {
+        return dispatchInvoker.getAuditLog();
+    }
+
+    public boolean canUndoDispatchAction() {
+        return dispatchInvoker.canUndo();
+    }
+
+    public String confirmPickup(String pickupId) {
+        User user = authService.getCurrentUser();
+        String actor = (user != null) ? user.getName() : "Unknown";
+        return getProtectedService().confirmPickup(pickupId, actor);
+    }
+
+    public String reschedulePickup(String pickupId, String newSlot) {
+        User user = authService.getCurrentUser();
+        String actor = (user != null) ? user.getName() : "Unknown";
+        return getProtectedService().reschedulePickup(pickupId, newSlot, actor);
+    }
+
+    public String cancelPickup(String pickupId) {
+        User user = authService.getCurrentUser();
+        String actor = (user != null) ? user.getName() : "Unknown";
+        return getProtectedService().cancelPickup(pickupId, actor);
+    }
+
+    public String undoLastDispatchAction() {
+        User user = authService.getCurrentUser();
+        if (user == null) {
+            throw new SecurityException("Access denied: No user is logged in.");
+        }
+        if (user.getRole() != Role.DISPATCHER && user.getRole() != Role.ADMIN) {
+            throw new SecurityException("Access denied for " + user.getRole() + ": Only Dispatchers or Admins can undo actions.");
+        }
+        dispatchInvoker.undoLastAction(user.getName());
+        return "Last dispatch action undone.";
     }
 }

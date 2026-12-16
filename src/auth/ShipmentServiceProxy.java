@@ -15,6 +15,14 @@ public class ShipmentServiceProxy implements ShipmentService {
         }
     }
 
+    private void requireDispatcherOrAdmin(String actionName) {
+        requireUser();
+        Role role = currentUser.getRole();
+        if (role != Role.DISPATCHER && role != Role.ADMIN) {
+            throw new SecurityException("Access denied for " + role + ": Only Dispatchers or Admins can " + actionName + ".");
+        }
+    }
+
     @Override
     public String bookShipment(String shipmentId) {
         requireUser();
@@ -26,13 +34,27 @@ public class ShipmentServiceProxy implements ShipmentService {
     }
 
     @Override
+    public String confirmPickup(String pickupId, String actorName) {
+        requireDispatcherOrAdmin("confirm pickups");
+        return realService.confirmPickup(pickupId, actorName);
+    }
+
+    @Override
+    public String reschedulePickup(String pickupId, String newSlot, String actorName) {
+        requireDispatcherOrAdmin("reschedule pickups");
+        return realService.reschedulePickup(pickupId, newSlot, actorName);
+    }
+
+    @Override
     public String cancelPickup(String shipmentId) {
-        requireUser();
-        Role role = currentUser.getRole();
-        if (role != Role.DISPATCHER && role != Role.ADMIN) {
-            throw new SecurityException("Access denied for " + role + ": Only Dispatchers or Admins can cancel pickups.");
-        }
+        requireDispatcherOrAdmin("cancel pickups");
         return realService.cancelPickup(shipmentId);
+    }
+
+    @Override
+    public String cancelPickup(String pickupId, String actorName) {
+        requireDispatcherOrAdmin("cancel pickups");
+        return realService.cancelPickup(pickupId, actorName);
     }
 
     @Override

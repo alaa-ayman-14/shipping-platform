@@ -1,9 +1,12 @@
 package dispatch;
 
 import auth.Address;
+
+import java.io.Serial;
 import java.io.Serializable;
 
 public class PickupRequest implements Serializable {
+    @Serial
     private static final long serialVersionUID = 1L;  //to save data in a file later
 
     private final String pickupId;

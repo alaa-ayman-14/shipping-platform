@@ -1,8 +1,12 @@
 package auth;
 
+import java.io.Serial;
 import java.util.UUID;
+import java.io.Serializable;
+public class Address implements Cloneable,Serializable {
+    @Serial
+    private static final long serialVersionUID = 1L;
 
-public class Address implements Cloneable {
     private String addressId;
     private String label;
     private String contactName;

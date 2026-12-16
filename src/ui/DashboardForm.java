@@ -37,6 +37,9 @@ public class DashboardForm {
     private JButton overviewNavBtn;
     private JButton addressNavBtn;
 
+    private JButton dispatchNavBtn;
+    private PickupDispatchPanel dispatchPanel;
+
     private final DefaultListModel<Address> listModel = new DefaultListModel<>();
     private final JList<Address> addressList = new JList<>(listModel);
 
@@ -57,6 +60,10 @@ public class DashboardForm {
         contentCards.setBackground(COOL_MIST);
         contentCards.add(buildOverviewPage(), "OVERVIEW");
         contentCards.add(buildAddressBookPage(), "ADDRESSES");
+
+        dispatchPanel = new PickupDispatchPanel(facade);
+        contentCards.add(dispatchPanel, "DISPATCH");
+
         rootPanel.add(contentCards, BorderLayout.CENTER);
 
         setActiveTab("OVERVIEW");
@@ -89,7 +96,13 @@ public class DashboardForm {
         leftCluster.add(brand);
         leftCluster.add(overviewNavBtn);
         leftCluster.add(addressNavBtn);
-
+        // Dispatch button
+        dispatchNavBtn = createNavTabButton("Dispatch");
+        dispatchNavBtn.addActionListener(e -> {
+            dispatchPanel.refreshView();
+            setActiveTab("DISPATCH");
+        });
+        leftCluster.add(dispatchNavBtn);
         // Right: User info + Role badge + Sign Out
         JPanel rightCluster = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 12));
         rightCluster.setOpaque(false);
@@ -135,15 +148,14 @@ public class DashboardForm {
 
     private void setActiveTab(String tabKey) {
         contentLayout.show(contentCards, tabKey);
+        styleNavTab(overviewNavBtn, "OVERVIEW".equals(tabKey));
+        styleNavTab(addressNavBtn, "ADDRESSES".equals(tabKey));
+        styleNavTab(dispatchNavBtn, "DISPATCH".equals(tabKey));
+    }
 
-        boolean isOverview = "OVERVIEW".equals(tabKey);
-        overviewNavBtn.setForeground(isOverview ? PURE_WHITE : new Color(0x94, 0xA3, 0xB8));
-        overviewNavBtn.setBorder(isOverview
-                ? new MatteBorder(0, 0, 3, 0, ELECTRIC_CYAN)
-                : new EmptyBorder(0, 0, 3, 0));
-
-        addressNavBtn.setForeground(!isOverview ? PURE_WHITE : new Color(0x94, 0xA3, 0xB8));
-        addressNavBtn.setBorder(!isOverview
+    private void styleNavTab(JButton btn, boolean active) {
+        btn.setForeground(active ? PURE_WHITE : new Color(0x94, 0xA3, 0xB8));
+        btn.setBorder(active
                 ? new MatteBorder(0, 0, 3, 0, ELECTRIC_CYAN)
                 : new EmptyBorder(0, 0, 3, 0));
     }
