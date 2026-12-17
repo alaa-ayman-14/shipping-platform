@@ -3,6 +3,10 @@ import ui.DashboardForm;
 import ui.LoginForm;
 
 import javax.swing.*;
+import courier.model.DeliverySpeed;
+import courier.model.ServiceDetails;
+
+import java.util.List;
 
 public class Main {
     private static JFrame frame;

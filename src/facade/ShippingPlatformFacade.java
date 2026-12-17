@@ -12,16 +12,46 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+import courier.model.Courier;
+import courier.model.CourierService;
+import courier.model.ServiceDetails;
+import courier.service.CourierManagementService;
+import courier.repository.JsonCourierRepository;
+import courier.factory.CourierFactory;
+
+import courier.model.DeliverySpeed;
+import courier.model.ExtraService;
+import courier.model.ShipmentDetails;
+import java.util.EnumSet;
+
 public class ShippingPlatformFacade {
     private final AuthService authService;
     private final DispatchInvoker dispatchInvoker;
     private final ShipmentService realShipmentService;
     private final List<Shipment> createdShipments = new ArrayList<>();
+    private final CourierManagementService courierManagementService;
 
     public ShippingPlatformFacade() {
         this.authService = new AuthService();
         this.dispatchInvoker = new DispatchInvoker();
         this.realShipmentService = new RealShipmentService(dispatchInvoker);
+
+        JsonCourierRepository courierRepository = new JsonCourierRepository();
+
+        // Check if courier data already exists
+        List<Courier> existingCouriers = courierRepository.loadAll();
+
+        // Create default couriers only on first initialization
+        if (existingCouriers.isEmpty()) {
+            List<Courier> defaultCouriers =
+                    CourierFactory.createDefaultCouriers();
+
+            courierRepository.saveAll(defaultCouriers);
+        }
+
+        // Load saved couriers into the management service
+        this.courierManagementService =
+                new CourierManagementService(courierRepository);
     }
 
     public User login(String email, String password) {
@@ -68,26 +98,96 @@ public class ShippingPlatformFacade {
 
     // --- Shipment Creation & Consolidation Operations (Composite + Builder) ---
 
-    public Shipment createShipment(Address sender, Address recipient, ShipmentComponent cargo,
-                                   String courier, String serviceTier, String pickupSlot,
-                                   boolean insured, boolean fragile, boolean cod) {
+    public Shipment createShipment(
+            Address sender,
+            Address recipient,
+            ShipmentComponent cargo,
+            String courierName,
+            String serviceName,
+            double distance,
+            String pickupSlot,
+            boolean insured,
+            boolean fragile,
+            boolean cod) {
+
+        // Find the selected active courier
+        Courier selectedCourier = null;
+
+        for (Courier courier : courierManagementService.getAllCouriers()) {
+            if (courier.isActive()
+                    && courier.getCourierName().equalsIgnoreCase(courierName)) {
+                selectedCourier = courier;
+                break;
+            }
+        }
+
+        if (selectedCourier == null) {
+            throw new IllegalArgumentException("Selected courier is unavailable.");
+        }
+
+        // Find the selected service
+        CourierService selectedService = null;
+
+        for (CourierService service : selectedCourier.getServices()) {
+            if (service.getServiceName().equalsIgnoreCase(serviceName)) {
+                selectedService = service;
+                break;
+            }
+        }
+
+        if (selectedService == null) {
+            throw new IllegalArgumentException("Selected service is unavailable.");
+        }
+
+        // Collect selected extra services
+        EnumSet<ExtraService> extras = EnumSet.noneOf(ExtraService.class);
+
+        if (insured) {
+            extras.add(ExtraService.INSURANCE);
+        }
+
+        if (fragile) {
+            extras.add(ExtraService.FRAGILE_PACKAGING);
+        }
+
+        if (cod) {
+            extras.add(ExtraService.CASH_ON_DELIVERY);
+        }
+
+        // Prepare shipment details for the pricing strategy
+        ShipmentDetails shipmentDetails = new ShipmentDetails(
+                cargo.getWeightKg(),
+                distance,
+                selectedService.getDeliverySpeed(),
+                extras
+        );
+
+        // Calculate the actual price using Strategy Pattern
+        double estimatedCost = selectedService
+                .getPricingStrategy()
+                .calculatePrice(shipmentDetails);
+
+        // Build the shipment
         Shipment shipment = new ShipmentBuilder()
                 .fromSender(sender)
                 .toRecipient(recipient)
                 .withCargo(cargo)
-                .viaCourier(courier, serviceTier)
+                .viaCourier(courierName, serviceName)
+                .withEstimatedCost(estimatedCost)
                 .atPickupSlot(pickupSlot)
                 .withInsurance(insured)
                 .withFragileHandling(fragile)
                 .withCashOnDelivery(cod)
                 .build();
 
-        // 1. Enforce Role Protection Proxy before finalizing booking
+        // Enforce Role Protection Proxy
         getProtectedService().bookShipment(shipment.getShipmentId());
+
         createdShipments.add(shipment);
 
-        // 2. Automatically enqueue a corresponding PickupRequest into DispatchInvoker
+        // Automatically enqueue pickup request
         String pickupId = "PCK-" + (1001 + createdShipments.size());
+
         PickupRequest pickupRequest = new PickupRequest(
                 pickupId,
                 shipment.getShipmentId(),
@@ -95,6 +195,7 @@ public class ShippingPlatformFacade {
                 shipment.getTotalWeightKg(),
                 shipment.getPickupSlot()
         );
+
         dispatchInvoker.addPickup(pickupRequest);
 
         return shipment;
@@ -146,5 +247,62 @@ public class ShippingPlatformFacade {
         }
         dispatchInvoker.undoLastAction(user.getName());
         return "Last dispatch action undone.";
+    }
+
+    // --- Courier Management Operations ---
+
+    public List<Courier> getAllCouriers() {
+        return courierManagementService.getAllCouriers();
+    }
+
+    public Courier addCourier(String courierName, List<ServiceDetails> services) {
+        ensureAdmin();
+        return courierManagementService.addCourier(courierName, services);
+    }
+
+    public CourierService addCourierService(
+            String courierId,
+            String serviceName,
+            courier.model.DeliverySpeed deliverySpeed,
+            courier.model.PricingConfig pricingConfig) {
+
+        ensureAdmin();
+
+        return courierManagementService.addService(
+                courierId,
+                serviceName,
+                deliverySpeed,
+                pricingConfig
+        );
+    }
+
+    public void updateCourierServicePricing(
+            String courierId,
+            String serviceId,
+            courier.model.PricingConfig newPricingConfig
+    ) {
+        ensureAdmin();
+
+        courierManagementService.updateServicePricing(
+                courierId,
+                serviceId,
+                newPricingConfig
+        );
+    }
+
+    public void updateCourierStatus(String courierId, boolean active) {
+        ensureAdmin();
+
+        courierManagementService.updateCourierStatus(courierId, active);
+    }
+
+    private void ensureAdmin() {
+        User user = authService.getCurrentUser();
+
+        if (user == null || user.getRole() != Role.ADMIN) {
+            throw new SecurityException(
+                    "Access denied: Only admins can manage courier services."
+            );
+        }
     }
 }

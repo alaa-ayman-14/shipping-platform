@@ -41,6 +41,15 @@ public class ShipmentBuilder {
         return this;
     }
 
+    public ShipmentBuilder withEstimatedCost(double estimatedCost) {
+        if (estimatedCost < 0) {
+            throw new IllegalArgumentException("Estimated cost cannot be negative.");
+        }
+
+        this.estimatedCost = estimatedCost;
+        return this;
+    }
+
     public ShipmentBuilder viaCourier(String courierName, String serviceTier) {
         this.courierName = courierName;
         this.serviceTier = serviceTier;
@@ -88,11 +97,6 @@ public class ShipmentBuilder {
                 ? courierName.substring(0, 3).toUpperCase()
                 : "TRK";
         this.trackingNumber = prefix + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-
-        double baseRate = "Express".equalsIgnoreCase(serviceTier) ? 75.0 : 45.0;
-        double weightFee = cargo.getWeightKg() * 8.0;
-        double addonFee = (insured ? 20.0 : 0.0) + (fragile ? 15.0 : 0.0) + (cashOnDelivery ? 10.0 : 0.0);
-        this.estimatedCost = baseRate + weightFee + addonFee;
 
         return new Shipment(this);
     }

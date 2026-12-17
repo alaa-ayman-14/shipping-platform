@@ -16,6 +16,15 @@ import java.awt.*;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.util.List;
+import courier.model.Courier;
+import courier.model.CourierService;
+import courier.model.PricingConfig;
+import courier.model.ExtraService;
+import courier.model.ShipmentDetails;
+import java.util.EnumSet;
+import java.util.Set;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 
 public class ShipmentCreationPanel extends JPanel {
     private static final Color DEEP_NAVY = new Color(0x0F, 0x29, 0x4A);
@@ -46,8 +55,8 @@ public class ShipmentCreationPanel extends JPanel {
 
     private final JComboBox<Address> senderCombo = new JComboBox<>();
     private final JComboBox<Address> recipientCombo = new JComboBox<>();
-    private final JComboBox<String> courierCombo = new JComboBox<>(new String[]{"Bosta", "Aramex", "DHL", "FedEx"});
-    private final JComboBox<String> tierCombo = new JComboBox<>(new String[]{"Standard", "Express"});
+    private final JComboBox<String> courierCombo = new JComboBox<>();
+    private final JComboBox<String> tierCombo = new JComboBox<>();
     private final JTextField pickupSlotField = createStyledTextField();
     private final JCheckBox insuranceCheck = new JCheckBox("Insurance (+20 EGP)");
     private final JCheckBox fragileCheck = new JCheckBox("Fragile (+15 EGP)");
@@ -55,9 +64,13 @@ public class ShipmentCreationPanel extends JPanel {
 
     private final JTextArea labelOutputArea = new JTextArea();
     private final JLabel statusLabel = new JLabel("Add parcels (or group into a bundle), then build your shipment.");
+    private final JTextField distanceField = createStyledTextField();
+    private final JLabel estimatedCostLabel = new JLabel("Estimated Shipping Cost: -- EGP");
 
     public ShipmentCreationPanel(ShippingPlatformFacade facade) {
         this.facade = facade;
+        estimatedCostLabel.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        estimatedCostLabel.setForeground(SUCCESS_GREEN);
         setLayout(new GridBagLayout());
         setBackground(COOL_MIST);
         setBorder(new EmptyBorder(20, 24, 20, 24));
@@ -83,6 +96,33 @@ public class ShipmentCreationPanel extends JPanel {
         add(buildOutputCard(), outer);
 
         pickupSlotField.setText("2026-12-21 11:00");
+        courierCombo.addActionListener(e -> loadServicesForSelectedCourier());
+
+        tierCombo.addActionListener(e -> {
+            updateAddonLabels();
+            updateEstimatedCost();
+        });
+
+        insuranceCheck.addActionListener(e -> updateEstimatedCost());
+        fragileCheck.addActionListener(e -> updateEstimatedCost());
+        codCheck.addActionListener(e -> updateEstimatedCost());
+        distanceField.getDocument().addDocumentListener(new DocumentListener() {
+
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                updateEstimatedCost();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                updateEstimatedCost();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                updateEstimatedCost();
+            }
+        });
         refreshView();
     }
 
@@ -106,6 +146,172 @@ public class ShipmentCreationPanel extends JPanel {
             recipientCombo.setSelectedIndex(1);
         }
         updateCargoTotals();
+        loadCouriers();
+    }
+
+    private void loadCouriers() {
+        courierCombo.removeAllItems();
+
+        List<Courier> couriers = facade.getAllCouriers();
+
+        for (Courier courier : couriers) {
+            if (courier.isActive()) {
+                courierCombo.addItem(courier.getCourierName());
+            }
+        }
+
+        if (courierCombo.getItemCount() == 0) {
+            tierCombo.removeAllItems();
+            setStatus("No active courier companies available.", ERROR_RED);
+            return;
+        }
+
+        courierCombo.setSelectedIndex(0);
+    }
+
+    private void loadServicesForSelectedCourier() {
+        tierCombo.removeAllItems();
+
+        String selectedCourier = (String) courierCombo.getSelectedItem();
+
+        if (selectedCourier == null) {
+            return;
+        }
+
+        List<Courier> couriers = facade.getAllCouriers();
+
+        for (Courier courier : couriers) {
+            if (courier.isActive()
+                    && courier.getCourierName().equals(selectedCourier)) {
+
+                for (CourierService service : courier.getServices()) {
+                    tierCombo.addItem(service.getServiceName());
+                }
+
+                break;
+            }
+        }
+
+        if (tierCombo.getItemCount() == 0) {
+            setStatus("No services available for this courier.", ERROR_RED);
+        } else {
+            tierCombo.setSelectedIndex(0);
+        }
+    }
+
+    private CourierService getSelectedCourierService() {
+        String courierName = (String) courierCombo.getSelectedItem();
+        String serviceName = (String) tierCombo.getSelectedItem();
+
+        if (courierName == null || serviceName == null) {
+            return null;
+        }
+
+        for (Courier courier : facade.getAllCouriers()) {
+            if (courier.isActive()
+                    && courier.getCourierName().equals(courierName)) {
+
+                for (CourierService service : courier.getServices()) {
+                    if (service.getServiceName().equals(serviceName)) {
+                        return service;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private void updateAddonLabels() {
+        CourierService service = getSelectedCourierService();
+
+        if (service == null) {
+            insuranceCheck.setText("Insurance");
+            fragileCheck.setText("Fragile Packaging");
+            codCheck.setText("Cash on Delivery");
+            return;
+        }
+
+        PricingConfig config =
+                service.getPricingStrategy().getPricingConfig();
+
+        insuranceCheck.setText(String.format(
+                "Insurance (+%.2f EGP)",
+                config.getInsuranceFee()
+        ));
+
+        fragileCheck.setText(String.format(
+                "Fragile Packaging (+%.2f EGP)",
+                config.getFragilePackagingFee()
+        ));
+
+        codCheck.setText(String.format(
+                "Cash on Delivery (+%.2f EGP)",
+                config.getCashOnDeliveryFee()
+        ));
+    }
+
+    private void updateEstimatedCost() {
+        CourierService service = getSelectedCourierService();
+
+        if (service == null || cargoListModel.isEmpty()) {
+            estimatedCostLabel.setText("Estimated Shipping Cost: -- EGP");
+            return;
+        }
+
+        // Calculate total cargo weight
+        double totalWeight = 0;
+
+        for (int i = 0; i < cargoListModel.size(); i++) {
+            totalWeight += cargoListModel.getElementAt(i).getWeightKg();
+        }
+
+        // Validate distance
+        double distance;
+
+        try {
+            distance = Double.parseDouble(distanceField.getText().trim());
+
+            if (distance <= 0) {
+                estimatedCostLabel.setText("Estimated Shipping Cost: -- EGP");
+                return;
+            }
+
+        } catch (NumberFormatException ex) {
+            estimatedCostLabel.setText("Estimated Shipping Cost: -- EGP");
+            return;
+        }
+
+        // Collect selected extra services
+        Set<ExtraService> extras = EnumSet.noneOf(ExtraService.class);
+
+        if (insuranceCheck.isSelected()) {
+            extras.add(ExtraService.INSURANCE);
+        }
+
+        if (fragileCheck.isSelected()) {
+            extras.add(ExtraService.FRAGILE_PACKAGING);
+        }
+
+        if (codCheck.isSelected()) {
+            extras.add(ExtraService.CASH_ON_DELIVERY);
+        }
+
+        // Calculate estimated price
+        ShipmentDetails details = new ShipmentDetails(
+                totalWeight,
+                distance,
+                service.getDeliverySpeed(),
+                extras
+        );
+
+        double estimatedCost =
+                service.getPricingStrategy().calculatePrice(details);
+
+        estimatedCostLabel.setText(String.format(
+                "Estimated Shipping Cost: %.2f EGP",
+                estimatedCost
+        ));
     }
 
     private JPanel buildCargoCard() {
@@ -259,6 +465,15 @@ public class ShipmentCreationPanel extends JPanel {
         gbc.insets = new Insets(0, 0, 8, 0);
         card.add(courierRow, gbc);
 
+        // Distance Field
+        gbc.gridy = row++;
+        gbc.insets = new Insets(0, 0, 3, 0);
+        card.add(createFieldLabel("Distance (km)"), gbc);
+
+        gbc.gridy = row++;
+        gbc.insets = new Insets(0, 0, 8, 0);
+        card.add(distanceField, gbc);
+
         gbc.gridy = row++;
         gbc.insets = new Insets(0, 0, 3, 0);
         card.add(createFieldLabel("Pickup Slot (YYYY-MM-DD HH:mm)"), gbc);
@@ -278,6 +493,11 @@ public class ShipmentCreationPanel extends JPanel {
         gbc.gridy = row++;
         gbc.insets = new Insets(0, 0, 12, 0);
         card.add(addonsPanel, gbc);
+
+        // Estimated Shipping Cost
+        gbc.gridy = row++;
+        gbc.insets = new Insets(4, 0, 12, 0);
+        card.add(estimatedCostLabel, gbc);
 
         JButton buildBtn = createPrimaryButton("Build & Book Shipment", 0, 38);
         buildBtn.addActionListener(e -> handleBuildShipment());
@@ -366,6 +586,7 @@ public class ShipmentCreationPanel extends JPanel {
         setStatus("Created " + bundle.getId() + " (" + bundle.getItemCount() + " items).", SUCCESS_GREEN);
     }
 
+
     private void handleBuildShipment() {
         if (cargoListModel.isEmpty()) {
             setStatus("Add at least one parcel before building a shipment.", ERROR_RED);
@@ -374,19 +595,48 @@ public class ShipmentCreationPanel extends JPanel {
 
         Address sender = (Address) senderCombo.getSelectedItem();
         Address recipient = (Address) recipientCombo.getSelectedItem();
+
         if (sender == null || recipient == null) {
             setStatus("Add addresses in 'Address Book' first.", ERROR_RED);
             return;
         }
 
+        // Validate distance
+        double distance;
+
+        try {
+            distance = Double.parseDouble(distanceField.getText().trim());
+
+            if (distance <= 0) {
+                setStatus("Distance must be greater than zero.", ERROR_RED);
+                return;
+            }
+
+        } catch (NumberFormatException ex) {
+            setStatus("Please enter a valid distance in kilometers.", ERROR_RED);
+            return;
+        }
+
+        // Validate courier and service selection
+        if (courierCombo.getSelectedItem() == null
+                || tierCombo.getSelectedItem() == null) {
+            setStatus("Please select a carrier and service tier.", ERROR_RED);
+            return;
+        }
+
         ShipmentComponent finalCargo;
+
         if (cargoListModel.size() == 1) {
             finalCargo = cargoListModel.getElementAt(0);
         } else {
-            ParcelBundle masterBundle = new ParcelBundle("BND-" + (bundleCounter++), "Master Shipment Bundle");
+            ParcelBundle masterBundle =
+                    new ParcelBundle("BND-" + (bundleCounter++),
+                            "Master Shipment Bundle");
+
             for (int i = 0; i < cargoListModel.size(); i++) {
                 masterBundle.add(cargoListModel.getElementAt(i));
             }
+
             finalCargo = masterBundle;
         }
 
@@ -397,6 +647,7 @@ public class ShipmentCreationPanel extends JPanel {
                     finalCargo,
                     (String) courierCombo.getSelectedItem(),
                     (String) tierCombo.getSelectedItem(),
+                    distance,
                     pickupSlotField.getText().trim(),
                     insuranceCheck.isSelected(),
                     fragileCheck.isSelected(),
@@ -405,13 +656,22 @@ public class ShipmentCreationPanel extends JPanel {
 
             labelOutputArea.setText(shipment.generateShippingLabel());
             labelOutputArea.setCaretPosition(0);
+
             cargoListModel.clear();
             updateCargoTotals();
-            setStatus("Shipment " + shipment.getShipmentId() + " booked successfully!", SUCCESS_GREEN);
-        } catch (IllegalStateException | SecurityException ex) {
+
+            setStatus(
+                    "Shipment " + shipment.getShipmentId()
+                            + " booked successfully!",
+                    SUCCESS_GREEN
+            );
+
+        } catch (IllegalStateException | IllegalArgumentException
+                 | SecurityException ex) {
             setStatus(ex.getMessage(), ERROR_RED);
         }
     }
+
 
     private void updateCargoTotals() {
         double totalWeight = 0;
@@ -425,6 +685,7 @@ public class ShipmentCreationPanel extends JPanel {
         }
         cargoSummaryLabel.setText(String.format("Total Cargo: %d item(s) | %.2f kg | %.0f cm³",
                 totalItems, totalWeight, totalVolume));
+        updateEstimatedCost();
     }
 
     private void setStatus(String message, Color color) {

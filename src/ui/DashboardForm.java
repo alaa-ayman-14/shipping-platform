@@ -15,6 +15,7 @@ import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.font.TextAttribute;
 import java.util.Map;
+import auth.Role;
 
 public class DashboardForm {
     // Trust & Precision Palette
@@ -43,6 +44,9 @@ public class DashboardForm {
     private JButton shipmentsNavBtn;
     private ShipmentCreationPanel shipmentsPanel;
 
+    private JButton courierNavBtn;
+    private CourierManagementPanel courierPanel;
+
     private final DefaultListModel<Address> listModel = new DefaultListModel<>();
     private final JList<Address> addressList = new JList<>(listModel);
 
@@ -69,6 +73,8 @@ public class DashboardForm {
 
         shipmentsPanel = new ShipmentCreationPanel(facade);
         contentCards.add(shipmentsPanel, "SHIPMENTS");
+        courierPanel = new CourierManagementPanel(facade);
+        contentCards.add(courierPanel, "COURIERS");
 
         rootPanel.add(contentCards, BorderLayout.CENTER);
 
@@ -119,11 +125,23 @@ public class DashboardForm {
         });
         leftCluster.add(shipmentsNavBtn);
 
+        // Couriers button - Admin only
+        User currentUser = facade.getCurrentUser();
+
+        if (currentUser.getRole() == Role.ADMIN) {
+            courierNavBtn = createNavTabButton("Couriers");
+
+            courierNavBtn.addActionListener(e -> {
+                setActiveTab("COURIERS");
+            });
+
+            leftCluster.add(courierNavBtn);
+        }
+
         // Right: User info + Role badge + Sign Out
         JPanel rightCluster = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 12));
         rightCluster.setOpaque(false);
 
-        User currentUser = facade.getCurrentUser();
         JLabel userNameLabel = new JLabel(currentUser.getName());
         userNameLabel.setForeground(PURE_WHITE);
         userNameLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
@@ -168,9 +186,13 @@ public class DashboardForm {
         styleNavTab(addressNavBtn, "ADDRESSES".equals(tabKey));
         styleNavTab(dispatchNavBtn, "DISPATCH".equals(tabKey));
         styleNavTab(shipmentsNavBtn, "SHIPMENTS".equals(tabKey));
+        styleNavTab(courierNavBtn, "COURIERS".equals(tabKey));
     }
 
     private void styleNavTab(JButton btn, boolean active) {
+        if (btn == null) {
+            return;
+        }
         btn.setForeground(active ? PURE_WHITE : new Color(0x94, 0xA3, 0xB8));
         btn.setBorder(active
                 ? new MatteBorder(0, 0, 3, 0, ELECTRIC_CYAN)
