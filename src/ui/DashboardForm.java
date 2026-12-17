@@ -1,6 +1,7 @@
 package ui;
 
 import auth.Address;
+import auth.Role;
 import auth.User;
 import facade.ShippingPlatformFacade;
 
@@ -15,10 +16,8 @@ import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.font.TextAttribute;
 import java.util.Map;
-import auth.Role;
 
 public class DashboardForm {
-    // Trust & Precision Palette
     private static final Color DEEP_NAVY = new Color(0x0F, 0x29, 0x4A);
     private static final Color NAVY_HOVER = new Color(0x18, 0x3B, 0x66);
     private static final Color ELECTRIC_CYAN = new Color(0x00, 0xA8, 0xE8);
@@ -28,14 +27,28 @@ public class DashboardForm {
     private static final Color BORDER_LIGHT = new Color(0xE2, 0xE8, 0xF0);
     private static final Color BORDER_INPUT = new Color(0xCB, 0xD5, 0xE1);
     private static final Color ERROR_RED = new Color(0xDC, 0x26, 0x26);
-    private static final Color SUCCESS_GREEN = new Color(0x15, 0x80, 0x3D);
+
+    private static final Border INPUT_DEFAULT_BORDER = new CompoundBorder(
+            new LineBorder(BORDER_INPUT, 1),
+            new EmptyBorder(4, 9, 4, 9)
+    );
+    private static final Border INPUT_FOCUS_BORDER = new CompoundBorder(
+            new LineBorder(ELECTRIC_CYAN, 2),
+            new EmptyBorder(3, 8, 3, 8)
+    );
+    private static final Border INPUT_READONLY_BORDER = new CompoundBorder(
+            new LineBorder(BORDER_LIGHT, 1),
+            new EmptyBorder(4, 9, 4, 9)
+    );
+
+    private enum AddressMode { VIEW, ADD, EDIT }
 
     private final JPanel rootPanel;
     private final ShippingPlatformFacade facade;
 
     private final CardLayout contentLayout = new CardLayout();
     private final JPanel contentCards = new JPanel(contentLayout);
-    private JButton overviewNavBtn;
+
     private JButton addressNavBtn;
 
     private JButton dispatchNavBtn;
@@ -57,6 +70,18 @@ public class DashboardForm {
     private final JTextField cityField = createStyledTextField();
     private final JTextField countryField = createStyledTextField();
 
+    private AddressMode addressMode = AddressMode.ADD;
+    private Address activeAddress = null;
+    private boolean isSyncingList = false;
+
+    private JLabel addressFormTitle;
+    private JLabel addressIdLabel;
+    private JButton newAddressBtn;
+    private JButton editAddressBtn;
+    private JButton deleteAddressBtn;
+    private JButton saveAddressBtn;
+    private JButton cancelEditBtn;
+
     public DashboardForm(ShippingPlatformFacade facade, Runnable onLogout) {
         this.facade = facade;
         rootPanel = new JPanel(new BorderLayout());
@@ -65,7 +90,6 @@ public class DashboardForm {
         rootPanel.add(buildTopNavBar(onLogout), BorderLayout.NORTH);
 
         contentCards.setBackground(COOL_MIST);
-        contentCards.add(buildOverviewPage(), "OVERVIEW");
         contentCards.add(buildAddressBookPage(), "ADDRESSES");
 
         dispatchPanel = new PickupDispatchPanel(facade);
@@ -78,8 +102,16 @@ public class DashboardForm {
 
         rootPanel.add(contentCards, BorderLayout.CENTER);
 
-        setActiveTab("OVERVIEW");
+        setActiveTab("ADDRESSES");
         refreshAddresses();
+        if (!listModel.isEmpty()) {
+            isSyncingList = true;
+            addressList.setSelectedIndex(0);
+            isSyncingList = false;
+            enterViewMode(listModel.get(0));
+        } else {
+            enterAddMode();
+        }
     }
 
     private JPanel buildTopNavBar(Runnable onLogout) {
@@ -88,7 +120,6 @@ public class DashboardForm {
         nav.setPreferredSize(new Dimension(0, 56));
         nav.setBorder(new EmptyBorder(0, 24, 0, 24));
 
-        // Left: Wordmark + Navigation Tabs
         JPanel leftCluster = new JPanel(new FlowLayout(FlowLayout.LEFT, 24, 0));
         leftCluster.setOpaque(false);
 
@@ -99,17 +130,12 @@ public class DashboardForm {
         brand.setFont(wordmarkFont);
         brand.setBorder(new EmptyBorder(14, 0, 14, 8));
 
-        overviewNavBtn = createNavTabButton("Overview");
         addressNavBtn = createNavTabButton("Address Book");
-
-        overviewNavBtn.addActionListener(e -> setActiveTab("OVERVIEW"));
         addressNavBtn.addActionListener(e -> setActiveTab("ADDRESSES"));
 
         leftCluster.add(brand);
-        leftCluster.add(overviewNavBtn);
         leftCluster.add(addressNavBtn);
 
-        // Dispatch button
         dispatchNavBtn = createNavTabButton("Dispatch");
         dispatchNavBtn.addActionListener(e -> {
             dispatchPanel.refreshView();
@@ -117,7 +143,6 @@ public class DashboardForm {
         });
         leftCluster.add(dispatchNavBtn);
 
-        // Shipments button
         shipmentsNavBtn = createNavTabButton("Shipments");
         shipmentsNavBtn.addActionListener(e -> {
             shipmentsPanel.refreshView();
@@ -125,7 +150,6 @@ public class DashboardForm {
         });
         leftCluster.add(shipmentsNavBtn);
 
-        // Couriers button - Admin only
         User currentUser = facade.getCurrentUser();
 
         if (currentUser.getRole() == Role.ADMIN) {
@@ -138,7 +162,6 @@ public class DashboardForm {
             leftCluster.add(courierNavBtn);
         }
 
-        // Right: User info + Role badge + Sign Out
         JPanel rightCluster = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 12));
         rightCluster.setOpaque(false);
 
@@ -182,7 +205,6 @@ public class DashboardForm {
 
     private void setActiveTab(String tabKey) {
         contentLayout.show(contentCards, tabKey);
-        styleNavTab(overviewNavBtn, "OVERVIEW".equals(tabKey));
         styleNavTab(addressNavBtn, "ADDRESSES".equals(tabKey));
         styleNavTab(dispatchNavBtn, "DISPATCH".equals(tabKey));
         styleNavTab(shipmentsNavBtn, "SHIPMENTS".equals(tabKey));
@@ -199,102 +221,6 @@ public class DashboardForm {
                 : new EmptyBorder(0, 0, 3, 0));
     }
 
-    private JPanel buildOverviewPage() {
-        JPanel page = new JPanel(new GridBagLayout());
-        page.setBackground(COOL_MIST);
-        page.setBorder(new EmptyBorder(24, 24, 24, 24));
-
-        JPanel card = new JPanel(new GridBagLayout());
-        card.setBackground(PURE_WHITE);
-        card.setPreferredSize(new Dimension(560, 290));
-        card.setBorder(new CompoundBorder(
-                new LineBorder(BORDER_LIGHT, 1),
-                new EmptyBorder(28, 32, 28, 32)
-        ));
-
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.gridx = 0;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.weightx = 1.0;
-
-        User user = facade.getCurrentUser();
-
-        gbc.gridy = 0;
-        gbc.insets = new Insets(0, 0, 6, 0);
-        JLabel title = new JLabel("Welcome, " + user.getName());
-        title.setFont(new Font("Segoe UI", Font.BOLD, 21));
-        title.setForeground(DEEP_NAVY);
-        card.add(title, gbc);
-
-        gbc.gridy = 1;
-        gbc.insets = new Insets(0, 0, 20, 0);
-        JLabel desc = new JLabel("<html><body style='width: 460px;'>"
-                + "Your workspace is active. Rate comparison, shipment booking, dispatch queues, "
-                + "tracking updates, and claims will appear here as subsequent modules are integrated."
-                + "</body></html>");
-        desc.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        desc.setForeground(SLATE_GRAY);
-        card.add(desc, gbc);
-
-        // Protection Proxy Verification Panel
-        JPanel proxyBox = new JPanel(new BorderLayout(0, 10));
-        proxyBox.setBackground(COOL_MIST);
-        proxyBox.setBorder(new CompoundBorder(
-                new LineBorder(BORDER_LIGHT, 1),
-                new EmptyBorder(14, 16, 14, 16)
-        ));
-
-        JLabel proxyHeading = new JLabel("Role Access Check (Protection Proxy)");
-        proxyHeading.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        proxyHeading.setForeground(DEEP_NAVY);
-
-        JLabel proxyFeedback = new JLabel("Test role enforcement for " + user.getRole() + ".");
-        proxyFeedback.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        proxyFeedback.setForeground(SLATE_GRAY);
-
-        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
-        btnRow.setOpaque(false);
-
-        JButton testBookBtn = createPrimaryButton("Book Shipment", 145, 34);
-        JButton testCancelBtn = createSecondaryButton("Cancel Pickup", 145, 34);
-
-        testBookBtn.addActionListener(e -> {
-            try {
-                String msg = facade.getProtectedService().bookShipment("SHP-1001");
-                proxyFeedback.setForeground(SUCCESS_GREEN);
-                proxyFeedback.setText(msg);
-            } catch (SecurityException ex) {
-                proxyFeedback.setForeground(ERROR_RED);
-                proxyFeedback.setText(ex.getMessage());
-            }
-        });
-
-        testCancelBtn.addActionListener(e -> {
-            try {
-                String msg = facade.getProtectedService().cancelPickup("SHP-1001");
-                proxyFeedback.setForeground(SUCCESS_GREEN);
-                proxyFeedback.setText(msg);
-            } catch (SecurityException ex) {
-                proxyFeedback.setForeground(ERROR_RED);
-                proxyFeedback.setText(ex.getMessage());
-            }
-        });
-
-        btnRow.add(testBookBtn);
-        btnRow.add(testCancelBtn);
-
-        proxyBox.add(proxyHeading, BorderLayout.NORTH);
-        proxyBox.add(btnRow, BorderLayout.CENTER);
-        proxyBox.add(proxyFeedback, BorderLayout.SOUTH);
-
-        gbc.gridy = 2;
-        gbc.insets = new Insets(0, 0, 0, 0);
-        card.add(proxyBox, gbc);
-
-        page.add(card);
-        return page;
-    }
-
     private JPanel buildAddressBookPage() {
         JPanel page = new JPanel(new GridBagLayout());
         page.setBackground(COOL_MIST);
@@ -305,7 +231,6 @@ public class DashboardForm {
         outer.fill = GridBagConstraints.BOTH;
         outer.weighty = 1.0;
 
-        // Left Card: Saved Addresses
         JPanel listCard = new JPanel(new BorderLayout(0, 12));
         listCard.setBackground(PURE_WHITE);
         listCard.setBorder(new CompoundBorder(
@@ -320,26 +245,34 @@ public class DashboardForm {
         addressList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         addressList.setBackground(PURE_WHITE);
         addressList.setCellRenderer(new AddressCellRenderer());
+        addressList.addListSelectionListener(e -> {
+            if (e.getValueIsAdjusting() || isSyncingList) return;
+            Address selected = addressList.getSelectedValue();
+            if (selected != null) {
+                enterViewMode(selected);
+            }
+        });
 
         JScrollPane scrollPane = new JScrollPane(addressList);
         scrollPane.setBorder(new LineBorder(BORDER_LIGHT, 1));
 
-        JButton cloneBtn = createSecondaryButton("Duplicate Selected", 0, 36);
+        JButton cloneBtn = createSecondaryButton("Duplicate to Edit", 0, 36);
         cloneBtn.addActionListener(e -> {
             Address selected = addressList.getSelectedValue();
             if (selected == null) {
                 JOptionPane.showMessageDialog(rootPanel, "Select an address from the list first.", "No Selection", JOptionPane.WARNING_MESSAGE);
                 return;
             }
-            facade.cloneAddress(selected.getAddressId());
+            Address cloned = facade.cloneAddress(selected.getAddressId());
             refreshAddresses();
+            selectAddressById(cloned.getAddressId());
+            enterEditMode(cloned);
         });
 
         listCard.add(listTitle, BorderLayout.NORTH);
         listCard.add(scrollPane, BorderLayout.CENTER);
         listCard.add(cloneBtn, BorderLayout.SOUTH);
 
-        // Right Card: Add New Address
         JPanel formCard = new JPanel(new GridBagLayout());
         formCard.setBackground(PURE_WHITE);
         formCard.setBorder(new CompoundBorder(
@@ -353,19 +286,46 @@ public class DashboardForm {
         gbc.weightx = 1.0;
 
         int row = 0;
-        JLabel formTitle = new JLabel("New Address");
-        formTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        formTitle.setForeground(DEEP_NAVY);
+
+        JPanel headerRow = new JPanel(new BorderLayout(12, 0));
+        headerRow.setOpaque(false);
+
+        JPanel titleStack = new JPanel();
+        titleStack.setLayout(new BoxLayout(titleStack, BoxLayout.Y_AXIS));
+        titleStack.setOpaque(false);
+
+        addressFormTitle = new JLabel("Address Details");
+        addressFormTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        addressFormTitle.setForeground(DEEP_NAVY);
+        addressFormTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        addressIdLabel = new JLabel(" ");
+        addressIdLabel.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        addressIdLabel.setForeground(SLATE_GRAY);
+        addressIdLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        titleStack.add(addressFormTitle);
+        titleStack.add(addressIdLabel);
+
+        newAddressBtn = createSecondaryButton("+ New Address", 118, 32);
+        newAddressBtn.addActionListener(e -> enterAddMode());
+
+        JPanel newBtnWrap = new JPanel(new GridBagLayout());
+        newBtnWrap.setOpaque(false);
+        newBtnWrap.add(newAddressBtn);
+
+        headerRow.add(titleStack, BorderLayout.WEST);
+        headerRow.add(newBtnWrap, BorderLayout.EAST);
+
         gbc.gridy = row++;
         gbc.insets = new Insets(0, 0, 12, 0);
-        formCard.add(formTitle, gbc);
+        formCard.add(headerRow, gbc);
 
         row = addCompactField(formCard, gbc, row, "Label (e.g. Warehouse, Home)", labelField);
         row = addCompactField(formCard, gbc, row, "Contact name", contactField);
         row = addCompactField(formCard, gbc, row, "Phone number", phoneField);
         row = addCompactField(formCard, gbc, row, "Street address", streetField);
 
-        // City + Country side by side
         JPanel cityCountryRow = new JPanel(new GridBagLayout());
         cityCountryRow.setOpaque(false);
         GridBagConstraints cc = new GridBagConstraints();
@@ -391,43 +351,65 @@ public class DashboardForm {
         cityCountryRow.add(countryField, cc);
 
         gbc.gridy = row++;
-        gbc.insets = new Insets(0, 0, 14, 0);
+        gbc.insets = new Insets(0, 0, 10, 0);
         formCard.add(cityCountryRow, gbc);
 
-        JButton addBtn = createPrimaryButton("Save Address", 0, 36);
-        addBtn.addActionListener(e -> {
-            if (labelField.getText().trim().isEmpty() || streetField.getText().trim().isEmpty()) {
-                JOptionPane.showMessageDialog(rootPanel, "Label and Street address are required.", "Missing Fields", JOptionPane.WARNING_MESSAGE);
-                return;
+        GridBagConstraints spacerGbc = new GridBagConstraints();
+        spacerGbc.gridx = 0;
+        spacerGbc.gridy = row++;
+        spacerGbc.weighty = 1.0;
+        spacerGbc.fill = GridBagConstraints.BOTH;
+        formCard.add(Box.createGlue(), spacerGbc);
+
+        JPanel actionBar = new JPanel(new BorderLayout(12, 0));
+        actionBar.setOpaque(false);
+
+        deleteAddressBtn = createDangerButton("Delete", 84, 36);
+        deleteAddressBtn.addActionListener(e -> handleDeleteAddress());
+
+        JPanel rightActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        rightActions.setOpaque(false);
+
+        editAddressBtn = createPrimaryButton("Edit Address", 116, 36);
+        editAddressBtn.addActionListener(e -> {
+            if (activeAddress != null) {
+                enterEditMode(activeAddress);
             }
-            facade.addAddress(
-                    labelField.getText().trim(),
-                    contactField.getText().trim(),
-                    phoneField.getText().trim(),
-                    streetField.getText().trim(),
-                    cityField.getText().trim(),
-                    countryField.getText().trim()
-            );
-            labelField.setText("");
-            contactField.setText("");
-            phoneField.setText("");
-            streetField.setText("");
-            cityField.setText("");
-            countryField.setText("");
-            refreshAddresses();
         });
+
+        cancelEditBtn = createSecondaryButton("Cancel", 80, 36);
+        cancelEditBtn.addActionListener(e -> {
+            if (activeAddress != null) {
+                selectAddressById(activeAddress.getAddressId());
+                enterViewMode(activeAddress);
+            } else if (!listModel.isEmpty()) {
+                Address first = listModel.get(0);
+                selectAddressById(first.getAddressId());
+                enterViewMode(first);
+            }
+        });
+
+        saveAddressBtn = createPrimaryButton("Save Changes", 118, 36);
+        saveAddressBtn.addActionListener(e -> handleSaveAddress());
+
+        rightActions.add(cancelEditBtn);
+        rightActions.add(editAddressBtn);
+        rightActions.add(saveAddressBtn);
+
+        actionBar.add(deleteAddressBtn, BorderLayout.WEST);
+        actionBar.add(rightActions, BorderLayout.EAST);
 
         gbc.gridy = row;
         gbc.insets = new Insets(0, 0, 0, 0);
-        formCard.add(addBtn, gbc);
+        formCard.add(actionBar, gbc);
 
         outer.gridx = 0;
-        outer.weightx = 0.54;
+        outer.weightx = 0.50;
         outer.insets = new Insets(0, 0, 0, 16);
         page.add(listCard, outer);
 
         outer.gridx = 1;
-        outer.weightx = 0.46;
+        outer.weightx = 0.50;
         outer.insets = new Insets(0, 0, 0, 0);
         page.add(formCard, outer);
 
@@ -445,14 +427,201 @@ public class DashboardForm {
         return row;
     }
 
-    private void refreshAddresses() {
-        listModel.clear();
-        for (Address addr : facade.getCurrentUserAddresses()) {
-            listModel.addElement(addr);
+    private void enterViewMode(Address addr) {
+        addressMode = AddressMode.VIEW;
+        activeAddress = addr;
+
+        labelField.setText(addr.getLabel());
+        contactField.setText(addr.getContactName());
+        phoneField.setText(addr.getPhone());
+        streetField.setText(addr.getStreet());
+        cityField.setText(addr.getCity());
+        countryField.setText(addr.getCountry());
+        setFieldsEditable(false);
+
+        addressFormTitle.setText("Address Details");
+        addressIdLabel.setText(addr.getAddressId());
+
+        newAddressBtn.setVisible(true);
+        deleteAddressBtn.setVisible(true);
+        editAddressBtn.setVisible(true);
+        cancelEditBtn.setVisible(false);
+        saveAddressBtn.setVisible(false);
+        revalidateAddressPanel();
+    }
+
+    private void enterAddMode() {
+        addressMode = AddressMode.ADD;
+
+        isSyncingList = true;
+        addressList.clearSelection();
+        isSyncingList = false;
+
+        labelField.setText("");
+        contactField.setText("");
+        phoneField.setText("");
+        streetField.setText("");
+        cityField.setText("");
+        countryField.setText("");
+        setFieldsEditable(true);
+
+        addressFormTitle.setText("New Address");
+        addressIdLabel.setText(" ");
+        saveAddressBtn.setText("Save Address");
+
+        newAddressBtn.setVisible(false);
+        deleteAddressBtn.setVisible(false);
+        editAddressBtn.setVisible(false);
+        cancelEditBtn.setVisible(!listModel.isEmpty());
+        saveAddressBtn.setVisible(true);
+        revalidateAddressPanel();
+
+        labelField.requestFocusInWindow();
+    }
+
+    private void enterEditMode(Address addr) {
+        addressMode = AddressMode.EDIT;
+        activeAddress = addr;
+
+        labelField.setText(addr.getLabel());
+        contactField.setText(addr.getContactName());
+        phoneField.setText(addr.getPhone());
+        streetField.setText(addr.getStreet());
+        cityField.setText(addr.getCity());
+        countryField.setText(addr.getCountry());
+        setFieldsEditable(true);
+
+        addressFormTitle.setText("Edit Address");
+        addressIdLabel.setText(addr.getAddressId());
+        saveAddressBtn.setText("Save Changes");
+
+        newAddressBtn.setVisible(false);
+        deleteAddressBtn.setVisible(true);
+        editAddressBtn.setVisible(false);
+        cancelEditBtn.setVisible(true);
+        saveAddressBtn.setVisible(true);
+        revalidateAddressPanel();
+
+        labelField.requestFocusInWindow();
+        labelField.selectAll();
+    }
+
+    private void handleSaveAddress() {
+        String label = labelField.getText().trim();
+        String contact = contactField.getText().trim();
+        String phone = phoneField.getText().trim();
+        String street = streetField.getText().trim();
+        String city = cityField.getText().trim();
+        String country = countryField.getText().trim();
+
+        if (label.isEmpty() || street.isEmpty() || city.isEmpty()) {
+            JOptionPane.showMessageDialog(rootPanel, "Label, Street address, and City are required.", "Missing Fields", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        Address saved;
+        if (addressMode == AddressMode.EDIT && activeAddress != null) {
+            saved = facade.updateAddress(activeAddress.getAddressId(), label, contact, phone, street, city, country);
+        } else {
+            saved = facade.addAddress(label, contact, phone, street, city, country);
+        }
+
+        refreshAddresses();
+        selectAddressById(saved.getAddressId());
+        enterViewMode(saved);
+    }
+
+    private void handleDeleteAddress() {
+        if (activeAddress == null) return;
+
+        int confirm = JOptionPane.showConfirmDialog(
+                rootPanel,
+                "Delete \"" + activeAddress.getLabel() + "\" (" + activeAddress.getAddressId() + ")?",
+                "Delete Address",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
+        );
+        if (confirm != JOptionPane.YES_OPTION) return;
+
+        int previousIndex = addressList.getSelectedIndex();
+        boolean deleted = facade.deleteAddress(activeAddress.getAddressId());
+        if (!deleted) {
+            JOptionPane.showMessageDialog(
+                    rootPanel,
+                    "Address not found or could not be deleted.",
+                    "Delete Failed",
+                    JOptionPane.ERROR_MESSAGE
+            );
+            return;
+        }
+
+        activeAddress = null;
+        refreshAddresses();
+        if (!listModel.isEmpty()) {
+            int nextIndex = Math.max(0, Math.min(previousIndex, listModel.size() - 1));
+            isSyncingList = true;
+            addressList.setSelectedIndex(nextIndex);
+            addressList.ensureIndexIsVisible(nextIndex);
+            isSyncingList = false;
+            enterViewMode(listModel.get(nextIndex));
+        } else {
+            enterAddMode();
         }
     }
 
-    // --- Styled UI Helpers ---
+    private void setFieldsEditable(boolean editable) {
+        JTextField[] fields = {labelField, contactField, phoneField, streetField, cityField, countryField};
+        for (JTextField field : fields) {
+            field.setEditable(editable);
+            field.setBackground(editable ? PURE_WHITE : COOL_MIST);
+            field.setBorder(editable ? INPUT_DEFAULT_BORDER : INPUT_READONLY_BORDER);
+        }
+    }
+
+    private void revalidateAddressPanel() {
+        Container actionBar = deleteAddressBtn.getParent();
+        if (actionBar != null) {
+            actionBar.revalidate();
+            actionBar.repaint();
+        }
+        Container rightActions = editAddressBtn.getParent();
+        if (rightActions != null) {
+            rightActions.revalidate();
+            rightActions.repaint();
+        }
+        Container newWrap = newAddressBtn.getParent();
+        if (newWrap != null) {
+            newWrap.revalidate();
+            newWrap.repaint();
+        }
+    }
+
+    private void selectAddressById(String addressId) {
+        isSyncingList = true;
+        try {
+            for (int i = 0; i < listModel.size(); i++) {
+                if (listModel.get(i).getAddressId().equals(addressId)) {
+                    addressList.setSelectedIndex(i);
+                    addressList.ensureIndexIsVisible(i);
+                    break;
+                }
+            }
+        } finally {
+            isSyncingList = false;
+        }
+    }
+
+    private void refreshAddresses() {
+        isSyncingList = true;
+        try {
+            listModel.clear();
+            for (Address addr : facade.getCurrentUserAddresses()) {
+                listModel.addElement(addr);
+            }
+        } finally {
+            isSyncingList = false;
+        }
+    }
 
     private JLabel createFieldLabel(String text) {
         JLabel label = new JLabel(text);
@@ -467,26 +636,19 @@ public class DashboardForm {
         field.setForeground(DEEP_NAVY);
         field.setBackground(PURE_WHITE);
         field.setPreferredSize(new Dimension(0, 32));
-
-        Border defaultBorder = new CompoundBorder(
-                new LineBorder(BORDER_INPUT, 1),
-                new EmptyBorder(4, 9, 4, 9)
-        );
-        Border focusBorder = new CompoundBorder(
-                new LineBorder(ELECTRIC_CYAN, 2),
-                new EmptyBorder(3, 8, 3, 8)
-        );
-        field.setBorder(defaultBorder);
+        field.setBorder(INPUT_DEFAULT_BORDER);
 
         field.addFocusListener(new FocusAdapter() {
             @Override
             public void focusGained(FocusEvent e) {
-                field.setBorder(focusBorder);
+                if (field.isEditable()) {
+                    field.setBorder(INPUT_FOCUS_BORDER);
+                }
             }
 
             @Override
             public void focusLost(FocusEvent e) {
-                field.setBorder(defaultBorder);
+                field.setBorder(field.isEditable() ? INPUT_DEFAULT_BORDER : INPUT_READONLY_BORDER);
             }
         });
         return field;
@@ -510,6 +672,8 @@ public class DashboardForm {
         btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
         btn.setForeground(PURE_WHITE);
         btn.setPreferredSize(new Dimension(width, height));
+        btn.setMinimumSize(new Dimension(width, height));
+        btn.setMargin(new Insets(0, 0, 0, 0));
         btn.setContentAreaFilled(false);
         btn.setBorderPainted(false);
         btn.setFocusPainted(false);
@@ -534,6 +698,35 @@ public class DashboardForm {
         btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
         btn.setForeground(DEEP_NAVY);
         btn.setPreferredSize(new Dimension(width, height));
+        btn.setMinimumSize(new Dimension(width, height));
+        btn.setMargin(new Insets(0, 0, 0, 0));
+        btn.setContentAreaFilled(false);
+        btn.setBorderPainted(false);
+        btn.setFocusPainted(false);
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return btn;
+    }
+
+    private JButton createDangerButton(String text, int width, int height) {
+        JButton btn = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                Color bg = getModel().isPressed() ? new Color(0x99, 0x1B, 0x1B)
+                        : getModel().isRollover() ? new Color(0xB9, 0x1C, 0x1C)
+                        : ERROR_RED;
+                g2.setColor(bg);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 6, 6);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btn.setForeground(PURE_WHITE);
+        btn.setPreferredSize(new Dimension(width, height));
+        btn.setMinimumSize(new Dimension(width, height));
+        btn.setMargin(new Insets(0, 0, 0, 0));
         btn.setContentAreaFilled(false);
         btn.setBorderPainted(false);
         btn.setFocusPainted(false);

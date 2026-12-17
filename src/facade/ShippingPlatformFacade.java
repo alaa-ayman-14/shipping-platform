@@ -305,4 +305,17 @@ public class ShippingPlatformFacade {
             );
         }
     }
+
+    public Address updateAddress(String addressId, String label, String contactName,
+                                 String phone, String street, String city, String country) {
+        User user = authService.getCurrentUser();
+        if (user == null) throw new IllegalStateException("No user logged in.");
+        return authService.updateAddress(user.getUserId(), addressId, label, contactName, phone, street, city, country);
+    }
+
+    public boolean deleteAddress(String addressId) {
+        User user = authService.getCurrentUser();
+        if (user == null) throw new IllegalStateException("No user logged in.");
+        return authService.deleteAddress(user.getUserId(), addressId);
+    }
 }
