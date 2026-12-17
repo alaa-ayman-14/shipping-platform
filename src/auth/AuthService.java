@@ -54,6 +54,11 @@ public class AuthService {
         return currentUser;
     }
 
+    public User getUserByEmail(String email) {
+        if (email == null) return null;
+        return usersByEmail.get(email.trim().toLowerCase());
+    }
+
     public List<Address> getUserAddresses(String userId) {
         return Collections.unmodifiableList(addressBooks.getOrDefault(userId, List.of()));
     }

@@ -47,6 +47,12 @@ public class DashboardForm {
     private JButton courierNavBtn;
     private CourierManagementPanel courierPanel;
 
+    private JButton trackingNavBtn;
+    private TrackingPanel trackingPanel;
+
+    private JButton returnsNavBtn;
+    private ReturnsClaimsPanel returnsClaimsPanel;
+
     private final DefaultListModel<Address> listModel = new DefaultListModel<>();
     private final JList<Address> addressList = new JList<>(listModel);
 
@@ -73,6 +79,13 @@ public class DashboardForm {
 
         shipmentsPanel = new ShipmentCreationPanel(facade);
         contentCards.add(shipmentsPanel, "SHIPMENTS");
+
+        trackingPanel = new TrackingPanel(facade);
+        contentCards.add(trackingPanel, "TRACKING");
+
+        returnsClaimsPanel = new ReturnsClaimsPanel(facade);
+        contentCards.add(returnsClaimsPanel, "RETURNS");
+
         courierPanel = new CourierManagementPanel(facade);
         contentCards.add(courierPanel, "COURIERS");
 
@@ -89,7 +102,7 @@ public class DashboardForm {
         nav.setBorder(new EmptyBorder(0, 24, 0, 24));
 
         // Left: Wordmark + Navigation Tabs
-        JPanel leftCluster = new JPanel(new FlowLayout(FlowLayout.LEFT, 24, 0));
+        JPanel leftCluster = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         leftCluster.setOpaque(false);
 
         Font wordmarkFont = new Font("Segoe UI", Font.BOLD, 20)
@@ -124,6 +137,23 @@ public class DashboardForm {
             setActiveTab("SHIPMENTS");
         });
         leftCluster.add(shipmentsNavBtn);
+
+        // Tracking button
+        trackingNavBtn = createNavTabButton("Tracking");
+        trackingNavBtn.addActionListener(e -> {
+            trackingPanel.refreshView();
+            setActiveTab("TRACKING");
+        });
+        leftCluster.add(trackingNavBtn);
+
+        // Returns & Claims button
+        returnsNavBtn = createNavTabButton("Returns & Claims");
+        returnsNavBtn.setPreferredSize(new Dimension(132, 56));
+        returnsNavBtn.addActionListener(e -> {
+            returnsClaimsPanel.refreshView();
+            setActiveTab("RETURNS");
+        });
+        leftCluster.add(returnsNavBtn);
 
         // Couriers button - Admin only
         User currentUser = facade.getCurrentUser();
@@ -172,7 +202,7 @@ public class DashboardForm {
         JButton btn = new JButton(text);
         btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btn.setForeground(new Color(0xCB, 0xD5, 0xE1));
-        btn.setPreferredSize(new Dimension(115, 56));
+        btn.setPreferredSize(new Dimension(96, 56));
         btn.setContentAreaFilled(false);
         btn.setFocusPainted(false);
         btn.setBorder(new EmptyBorder(0, 4, 0, 4));
@@ -186,6 +216,8 @@ public class DashboardForm {
         styleNavTab(addressNavBtn, "ADDRESSES".equals(tabKey));
         styleNavTab(dispatchNavBtn, "DISPATCH".equals(tabKey));
         styleNavTab(shipmentsNavBtn, "SHIPMENTS".equals(tabKey));
+        styleNavTab(trackingNavBtn, "TRACKING".equals(tabKey));
+        styleNavTab(returnsNavBtn, "RETURNS".equals(tabKey));
         styleNavTab(courierNavBtn, "COURIERS".equals(tabKey));
     }
 

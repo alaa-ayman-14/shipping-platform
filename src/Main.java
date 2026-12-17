@@ -3,10 +3,10 @@ import ui.DashboardForm;
 import ui.LoginForm;
 
 import javax.swing.*;
-import courier.model.DeliverySpeed;
-import courier.model.ServiceDetails;
+// import courier.model.DeliverySpeed;
+// import courier.model.ServiceDetails;
 
-import java.util.List;
+// import java.util.List;
 
 public class Main {
     private static JFrame frame;
@@ -17,7 +17,7 @@ public class Main {
             facade = new ShippingPlatformFacade();
             frame = new JFrame("Cartage");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.setSize(1040, 640);
+            frame.setSize(1160, 680);
             frame.setLocationRelativeTo(null);
 
             showLogin();
