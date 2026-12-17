@@ -1,0 +1,142 @@
+[
+  {
+    "courierId": "0ba41dcf-7bc2-49e8-b40b-2868342c8d54",
+    "courierName": "FedEx",
+    "active": true,
+    "services": [
+      {
+        "serviceId": "a84aab83-fa12-47d6-a815-d4f05bbeb8f6",
+        "serviceName": "FedEx Standard",
+        "deliverySpeed": "STANDARD",
+        "pricingConfig": {
+          "basePrice": 20.0,
+          "pricePerKg": 5.0,
+          "pricePerKm": 0.5,
+          "expressExtraCharge": 30.0,
+          "insuranceFee": 10.0,
+          "fragilePackagingFee": 15.0,
+          "cashOnDeliveryFee": 5.0
+        }
+      },
+      {
+        "serviceId": "5f2ae46e-65f6-45d7-8b9f-807a5ee2d193",
+        "serviceName": "FedEx Express",
+        "deliverySpeed": "EXPRESS",
+        "pricingConfig": {
+          "basePrice": 20.0,
+          "pricePerKg": 5.0,
+          "pricePerKm": 0.5,
+          "expressExtraCharge": 30.0,
+          "insuranceFee": 10.0,
+          "fragilePackagingFee": 15.0,
+          "cashOnDeliveryFee": 5.0
+        }
+      }
+    ]
+  },
+  {
+    "courierId": "82402fe3-d105-4c5c-8260-4f0888218582",
+    "courierName": "DHL Express",
+    "active": true,
+    "services": [
+      {
+        "serviceId": "401e234d-4107-4b41-8ab7-699cc374e162",
+        "serviceName": "DHL Standard",
+        "deliverySpeed": "STANDARD",
+        "pricingConfig": {
+          "basePrice": 40.0,
+          "pricePerKg": 8.0,
+          "pricePerKm": 0.8,
+          "expressExtraCharge": 50.0,
+          "insuranceFee": 15.0,
+          "fragilePackagingFee": 20.0,
+          "cashOnDeliveryFee": 10.0
+        }
+      },
+      {
+        "serviceId": "abe6a92f-ae04-4feb-878e-32c62119fd61",
+        "serviceName": "DHL Express",
+        "deliverySpeed": "EXPRESS",
+        "pricingConfig": {
+          "basePrice": 50.0,
+          "pricePerKg": 8.0,
+          "pricePerKm": 0.6,
+          "expressExtraCharge": 60.0,
+          "insuranceFee": 30.0,
+          "fragilePackagingFee": 20.0,
+          "cashOnDeliveryFee": 10.0
+        }
+      }
+    ]
+  },
+  {
+    "courierId": "68643da1-8c05-4bba-9ed8-0deb9444e0c7",
+    "courierName": "Aramex",
+    "active": true,
+    "services": [
+      {
+        "serviceId": "9734ffcb-e483-4172-9c9e-ce9cecf40721",
+        "serviceName": "Aramex Standard",
+        "deliverySpeed": "STANDARD",
+        "pricingConfig": {
+          "basePrice": 30.0,
+          "pricePerKg": 7.0,
+          "pricePerKm": 0.6,
+          "expressExtraCharge": 40.0,
+          "insuranceFee": 25.0,
+          "fragilePackagingFee": 10.0,
+          "cashOnDeliveryFee": 8.0
+        }
+      },
+      {
+        "serviceId": "f455c754-355d-4495-9d0e-f5bad4b16f00",
+        "serviceName": "Aramex Express",
+        "deliverySpeed": "EXPRESS",
+        "pricingConfig": {
+          "basePrice": 30.0,
+          "pricePerKg": 7.0,
+          "pricePerKm": 0.6,
+          "expressExtraCharge": 40.0,
+          "insuranceFee": 25.0,
+          "fragilePackagingFee": 10.0,
+          "cashOnDeliveryFee": 8.0
+        }
+      }
+    ]
+  },
+  {
+    "courierId": "7ec68d85-a74a-4b51-8a71-c8fece0f28db",
+    "courierName": "Test Courier",
+    "active": true,
+    "services": [
+      {
+        "serviceId": "3d7042fd-4ec2-400e-bf1f-8308b0570c8c",
+        "serviceName": "Same Day Delivery",
+        "deliverySpeed": "EXPRESS",
+        "pricingConfig": {
+          "basePrice": 25.0,
+          "pricePerKg": 6.0,
+          "pricePerKm": 1.0,
+          "expressExtraCharge": 35.0,
+          "insuranceFee": 10.0,
+          "fragilePackagingFee": 15.0,
+          "cashOnDeliveryFee": 8.0
+        }
+      },
+      {
+        "serviceId": "ebeef766-b6ce-4786-b06f-6681d013c499",
+        "serviceName": "Two Days",
+        "deliverySpeed": "STANDARD",
+        "pricingConfig": {
+          "basePrice": 20.0,
+          "pricePerKg": 5.0,
+          "pricePerKm": 0.5,
+          "expressExtraCharge": 30.0,
+          "insuranceFee": 10.0,
+          "fragilePackagingFee": 15.0,
+          "cashOnDeliveryFee": 5.0
+        }
+      }
+    ]
+  }
+]
