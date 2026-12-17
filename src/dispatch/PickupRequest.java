@@ -1,10 +1,8 @@
 package dispatch;
 
 import auth.Address;
-import java.io.Serializable;
 
-public class PickupRequest implements Serializable {
-    private static final long serialVersionUID = 1L;
+public class PickupRequest {
 
     private final String pickupId;
     private final String shipmentId;

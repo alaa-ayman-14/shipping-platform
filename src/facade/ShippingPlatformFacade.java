@@ -365,6 +365,7 @@ public class ShippingPlatformFacade {
                 pickupId,
                 shipment.getShipmentId(),
                 shipment.getSenderAddress(),
+                shipment.getRecipientAddress(),
                 shipment.getTotalWeightKg(),
                 shipment.getPickupSlot()
         );
