@@ -17,7 +17,6 @@ public class PickupDispatchPanel extends JPanel {
     // Matching Cartage Trust & Precision Palette
     private static final Color DEEP_NAVY = new Color(0x0F, 0x29, 0x4A);
     private static final Color NAVY_HOVER = new Color(0x18, 0x3B, 0x66);
-    private static final Color ELECTRIC_CYAN = new Color(0x00, 0xA8, 0xE8);
     private static final Color SLATE_GRAY = new Color(0x47, 0x55, 0x69);
     private static final Color COOL_MIST = new Color(0xF8, 0xFA, 0xFC);
     private static final Color PURE_WHITE = Color.WHITE;

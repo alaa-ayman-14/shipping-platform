@@ -1,6 +1,7 @@
 package shipments;
 
 import auth.Address;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 public class ShipmentBuilder {
@@ -16,6 +17,9 @@ public class ShipmentBuilder {
     boolean insured = false;
     boolean fragile = false;
     boolean cashOnDelivery = false;
+    String customerId;
+    String merchantId;
+    LocalDateTime createdAt;
 
     public ShipmentBuilder() {
         this.shipmentId = "SHP-" + (1000 + (int) (Math.random() * 9000));
@@ -23,6 +27,11 @@ public class ShipmentBuilder {
 
     public ShipmentBuilder withShipmentId(String shipmentId) {
         this.shipmentId = shipmentId;
+        return this;
+    }
+
+    public ShipmentBuilder withTrackingNumber(String trackingNumber) {
+        this.trackingNumber = trackingNumber;
         return this;
     }
 
@@ -76,6 +85,21 @@ public class ShipmentBuilder {
         return this;
     }
 
+    public ShipmentBuilder forCustomer(String customerId) {
+        this.customerId = customerId;
+        return this;
+    }
+
+    public ShipmentBuilder forMerchant(String merchantId) {
+        this.merchantId = merchantId;
+        return this;
+    }
+
+    public ShipmentBuilder createdAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+        return this;
+    }
+
     public Shipment build() {
         if (senderAddress == null) {
             throw new IllegalStateException("Sender address is required to build a shipment.");
@@ -93,10 +117,12 @@ public class ShipmentBuilder {
             throw new IllegalStateException("Pickup slot must follow format YYYY-MM-DD HH:mm.");
         }
 
-        String prefix = courierName.length() >= 3
-                ? courierName.substring(0, 3).toUpperCase()
-                : "TRK";
-        this.trackingNumber = prefix + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        if (this.trackingNumber == null || this.trackingNumber.isBlank()) {
+            String prefix = courierName.length() >= 3
+                    ? courierName.substring(0, 3).toUpperCase()
+                    : "TRK";
+            this.trackingNumber = prefix + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        }
 
         return new Shipment(this);
     }
