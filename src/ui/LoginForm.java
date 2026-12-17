@@ -19,7 +19,6 @@ import java.util.Map;
 import java.awt.geom.Path2D;
 
 public class LoginForm {
-    // Trust & Precision Palette
     private static final Color DEEP_NAVY = new Color(0x0F, 0x29, 0x4A);
     private static final Color NAVY_HOVER = new Color(0x18, 0x3B, 0x66);
     private static final Color ELECTRIC_CYAN = new Color(0x00, 0xA8, 0xE8);
@@ -36,12 +35,9 @@ public class LoginForm {
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel cardContainer = new JPanel(cardLayout);
 
-    // Sign In fields
     private JTextField loginEmailField;
     private JPasswordField loginPasswordField;
     private JLabel loginStatusLabel;
-
-    // Register fields
     private JTextField regNameField;
     private JTextField regEmailField;
     private JComboBox<Role> regRoleCombo;
@@ -72,7 +68,7 @@ public class LoginForm {
         lockup.setLayout(new BoxLayout(lockup, BoxLayout.Y_AXIS));
         lockup.setOpaque(false);
 
-        // 1. Winged "C" Parcel Emblem (146 x 68)
+        //wing C
         JPanel emblem = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
@@ -81,33 +77,31 @@ public class LoginForm {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
 
-                // Left Winged "C" (Pure White)
                 Path2D.Double wingedC = new Path2D.Double();
                 wingedC.moveTo(6, 2);
                 wingedC.lineTo(76, 2);
-                wingedC.lineTo(85, 20);          // Parallel top-right bevel
-                wingedC.lineTo(46, 20);          // Inner top of C
-                wingedC.lineTo(46, 48);          // Inner spine of C
-                wingedC.lineTo(85, 48);          // Inner bottom of C
-                wingedC.lineTo(76, 66);          // Parallel bottom-right bevel
+                wingedC.lineTo(85, 20);
+                wingedC.lineTo(46, 20);
+                wingedC.lineTo(46, 48);
+                wingedC.lineTo(85, 48);
+                wingedC.lineTo(76, 66);
                 wingedC.lineTo(42, 66);
-                wingedC.quadTo(30, 66, 30, 54);  // Bottom wing tip curve
+                wingedC.quadTo(30, 66, 30, 54);
                 wingedC.lineTo(30, 51);
                 wingedC.lineTo(34, 51);
                 wingedC.lineTo(34, 45);
                 wingedC.lineTo(28, 45);
-                wingedC.quadTo(16, 45, 16, 33);  // Middle wing tip curve
+                wingedC.quadTo(16, 45, 16, 33);
                 wingedC.lineTo(16, 27);
                 wingedC.lineTo(24, 27);
                 wingedC.lineTo(24, 20);
                 wingedC.lineTo(18, 20);
-                wingedC.quadTo(6, 20, 6, 8);     // Top wing tip curve
+                wingedC.quadTo(6, 20, 6, 8);
                 wingedC.closePath();
 
                 g2.setColor(PURE_WHITE);
                 g2.fill(wingedC);
 
-                // Right parcel cube — top facet (Electric Cyan)
                 Path2D.Double topFacet = new Path2D.Double();
                 topFacet.moveTo(90, 2);
                 topFacet.lineTo(124, 2);
@@ -118,7 +112,6 @@ public class LoginForm {
                 g2.setColor(ELECTRIC_CYAN);
                 g2.fill(topFacet);
 
-                // Right parcel cube — bottom facet (Pure White)
                 Path2D.Double bottomFacet = new Path2D.Double();
                 bottomFacet.moveTo(106, 34);
                 bottomFacet.lineTo(140, 34);
@@ -137,7 +130,6 @@ public class LoginForm {
         emblem.setMaximumSize(new Dimension(146, 68));
         emblem.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        // 2. Tracked Uppercase Wordmark
         Font titleFont = new Font("Segoe UI", Font.BOLD, 26)
                 .deriveFont(Map.of(TextAttribute.TRACKING, 0.14));
         JLabel titleLabel = new JLabel("CARTAGE", SwingConstants.CENTER);
@@ -145,7 +137,6 @@ public class LoginForm {
         titleLabel.setFont(titleFont);
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        // 3. Wide-Tracked Subtitle
         Font subFont = new Font("Segoe UI", Font.PLAIN, 12)
                 .deriveFont(Map.of(TextAttribute.TRACKING, 0.36));
         JLabel subLabel = new JLabel("DELIVERY", SwingConstants.CENTER);
@@ -188,7 +179,7 @@ public class LoginForm {
         gbc.insets = new Insets(0, 0, 22, 0);
         card.add(sub, gbc);
 
-        // Email
+        //email
         gbc.gridy = row++;
         gbc.insets = new Insets(0, 0, 5, 0);
         card.add(createFieldLabel("Email address"), gbc);
@@ -198,7 +189,7 @@ public class LoginForm {
         gbc.insets = new Insets(0, 0, 14, 0);
         card.add(loginEmailField, gbc);
 
-        // Password
+        //pass
         gbc.gridy = row++;
         gbc.insets = new Insets(0, 0, 5, 0);
         card.add(createFieldLabel("Password"), gbc);
@@ -208,20 +199,20 @@ public class LoginForm {
         gbc.insets = new Insets(0, 0, 10, 0);
         card.add(loginPasswordField, gbc);
 
-        // Status feedback
+        //stat feedback
         loginStatusLabel = new JLabel(" ");
         loginStatusLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         gbc.gridy = row++;
         gbc.insets = new Insets(0, 0, 12, 0);
         card.add(loginStatusLabel, gbc);
 
-        // Sign In CTA
+        //sign in
         JButton signInBtn = createPrimaryButton("Sign In");
         gbc.gridy = row++;
         gbc.insets = new Insets(0, 0, 20, 0);
         card.add(signInBtn, gbc);
 
-        // Switch to Register
+        //switch to register
         gbc.gridy = row;
         gbc.insets = new Insets(0, 0, 0, 0);
         card.add(createSwitchRow("Don't have an account?", "Sign up", () -> {
@@ -258,7 +249,7 @@ public class LoginForm {
         JPanel wrapper = new JPanel(new GridBagLayout());
         wrapper.setBackground(COOL_MIST);
 
-        JPanel card = createSurfaceCard(490);
+        JPanel card = createSurfaceCard(515);
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.gridx = 0;
         gbc.fill = GridBagConstraints.HORIZONTAL;
@@ -279,7 +270,7 @@ public class LoginForm {
         gbc.insets = new Insets(0, 0, 14, 0);
         card.add(sub, gbc);
 
-        // Full Name
+        //name
         gbc.gridy = row++;
         gbc.insets = new Insets(0, 0, 4, 0);
         card.add(createFieldLabel("Full name"), gbc);
@@ -289,7 +280,7 @@ public class LoginForm {
         gbc.insets = new Insets(0, 0, 10, 0);
         card.add(regNameField, gbc);
 
-        // Email + Role row
+        //email+role
         JPanel emailRoleRow = new JPanel(new GridBagLayout());
         emailRoleRow.setOpaque(false);
         GridBagConstraints subGbc = new GridBagConstraints();
@@ -307,7 +298,9 @@ public class LoginForm {
         emailRoleRow.add(createFieldLabel("Role"), subGbc);
 
         regEmailField = createStyledTextField();
-        regRoleCombo = createStyledComboBox(Role.values());
+        regRoleCombo = createStyledComboBox(new Role[]{
+                Role.MERCHANT, Role.DISPATCHER, Role.CUSTOMER
+        });
 
         subGbc.gridy = 1;
         subGbc.gridx = 0;
@@ -324,7 +317,7 @@ public class LoginForm {
         gbc.insets = new Insets(0, 0, 10, 0);
         card.add(emailRoleRow, gbc);
 
-        // Password
+        //pass
         gbc.gridy = row++;
         gbc.insets = new Insets(0, 0, 4, 0);
         card.add(createFieldLabel("Password"), gbc);
@@ -341,7 +334,7 @@ public class LoginForm {
         gbc.insets = new Insets(0, 0, 10, 0);
         card.add(ruleHint, gbc);
 
-        // Confirm Password
+        //pass confirm
         gbc.gridy = row++;
         gbc.insets = new Insets(0, 0, 4, 0);
         card.add(createFieldLabel("Confirm password"), gbc);
@@ -351,20 +344,20 @@ public class LoginForm {
         gbc.insets = new Insets(0, 0, 8, 0);
         card.add(regConfirmPasswordField, gbc);
 
-        // Validation message
+        // val msg
         regStatusLabel = new JLabel(" ");
         regStatusLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         gbc.gridy = row++;
         gbc.insets = new Insets(0, 0, 10, 0);
         card.add(regStatusLabel, gbc);
 
-        // Create Account CTA
+        //create acc
         JButton createAccountBtn = createPrimaryButton("Create Account");
         gbc.gridy = row++;
         gbc.insets = new Insets(0, 0, 14, 0);
         card.add(createAccountBtn, gbc);
 
-        // Switch to Login
+        //switch to login
         gbc.gridy = row;
         gbc.insets = new Insets(0, 0, 0, 0);
         card.add(createSwitchRow("Already have an account?", "Sign in", () -> {
@@ -430,7 +423,11 @@ public class LoginForm {
 
     private void setStatus(JLabel label, String text, Color color) {
         label.setForeground(color);
-        label.setText(text);
+        if (text == null || text.isBlank()) {
+            label.setText(" ");
+        } else {
+            label.setText("<html><body style='width: 340px;'>" + text + "</body></html>");
+        }
     }
 
     private JPanel createSurfaceCard(int height) {

@@ -27,7 +27,6 @@ public class DashboardForm {
     private static final Color BORDER_LIGHT = new Color(0xE2, 0xE8, 0xF0);
     private static final Color BORDER_INPUT = new Color(0xCB, 0xD5, 0xE1);
     private static final Color ERROR_RED = new Color(0xDC, 0x26, 0x26);
-    private static final Color SUCCESS_GREEN = new Color(0x15, 0x80, 0x3D);
 
     private static final Border INPUT_DEFAULT_BORDER = new CompoundBorder(
             new LineBorder(BORDER_INPUT, 1),
@@ -50,7 +49,6 @@ public class DashboardForm {
     private final CardLayout contentLayout = new CardLayout();
     private final JPanel contentCards = new JPanel(contentLayout);
 
-    private JButton overviewNavBtn;
     private JButton addressNavBtn;
 
     private JButton dispatchNavBtn;
@@ -92,7 +90,6 @@ public class DashboardForm {
         rootPanel.add(buildTopNavBar(onLogout), BorderLayout.NORTH);
 
         contentCards.setBackground(COOL_MIST);
-        contentCards.add(buildOverviewPage(), "OVERVIEW");
         contentCards.add(buildAddressBookPage(), "ADDRESSES");
 
         dispatchPanel = new PickupDispatchPanel(facade);
@@ -105,7 +102,7 @@ public class DashboardForm {
 
         rootPanel.add(contentCards, BorderLayout.CENTER);
 
-        setActiveTab("OVERVIEW");
+        setActiveTab("ADDRESSES");
         refreshAddresses();
         if (!listModel.isEmpty()) {
             isSyncingList = true;
@@ -133,14 +130,10 @@ public class DashboardForm {
         brand.setFont(wordmarkFont);
         brand.setBorder(new EmptyBorder(14, 0, 14, 8));
 
-        overviewNavBtn = createNavTabButton("Overview");
         addressNavBtn = createNavTabButton("Address Book");
-
-        overviewNavBtn.addActionListener(e -> setActiveTab("OVERVIEW"));
         addressNavBtn.addActionListener(e -> setActiveTab("ADDRESSES"));
 
         leftCluster.add(brand);
-        leftCluster.add(overviewNavBtn);
         leftCluster.add(addressNavBtn);
 
         dispatchNavBtn = createNavTabButton("Dispatch");
@@ -212,7 +205,6 @@ public class DashboardForm {
 
     private void setActiveTab(String tabKey) {
         contentLayout.show(contentCards, tabKey);
-        styleNavTab(overviewNavBtn, "OVERVIEW".equals(tabKey));
         styleNavTab(addressNavBtn, "ADDRESSES".equals(tabKey));
         styleNavTab(dispatchNavBtn, "DISPATCH".equals(tabKey));
         styleNavTab(shipmentsNavBtn, "SHIPMENTS".equals(tabKey));
@@ -227,125 +219,6 @@ public class DashboardForm {
         btn.setBorder(active
                 ? new MatteBorder(0, 0, 3, 0, ELECTRIC_CYAN)
                 : new EmptyBorder(0, 0, 3, 0));
-    }
-
-    private JPanel buildOverviewPage() {
-        JPanel page = new JPanel(new GridBagLayout());
-        page.setBackground(COOL_MIST);
-        page.setBorder(new EmptyBorder(24, 24, 24, 24));
-
-        JPanel card = new JPanel(new GridBagLayout());
-        card.setBackground(PURE_WHITE);
-        card.setBorder(new CompoundBorder(
-                new LineBorder(BORDER_LIGHT, 1),
-                new EmptyBorder(28, 32, 28, 32)
-        ));
-
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.gridx = 0;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.weightx = 1.0;
-
-        User user = facade.getCurrentUser();
-
-        gbc.gridy = 0;
-        gbc.insets = new Insets(0, 0, 6, 0);
-        JLabel title = new JLabel("Welcome, " + user.getName());
-        title.setFont(new Font("Segoe UI", Font.BOLD, 21));
-        title.setForeground(DEEP_NAVY);
-        card.add(title, gbc);
-
-        gbc.gridy = 1;
-        gbc.insets = new Insets(0, 0, 20, 0);
-        JTextArea desc = new JTextArea(
-                "Your workspace is active. Use the navigation bar above to manage saved addresses, "
-                        + "create shipments with courier rate comparison, and handle dispatch queues."
-        );
-        desc.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        desc.setForeground(SLATE_GRAY);
-        desc.setLineWrap(true);
-        desc.setWrapStyleWord(true);
-        desc.setEditable(false);
-        desc.setFocusable(false);
-        desc.setOpaque(false);
-        desc.setBorder(null);
-        desc.setColumns(42);
-        desc.setSize(new Dimension(460, Short.MAX_VALUE));
-        card.add(desc, gbc);
-
-        JPanel proxyBox = new JPanel(new GridBagLayout());
-        proxyBox.setBackground(COOL_MIST);
-        proxyBox.setBorder(new CompoundBorder(
-                new LineBorder(BORDER_LIGHT, 1),
-                new EmptyBorder(14, 16, 14, 16)
-        ));
-
-        GridBagConstraints pGbc = new GridBagConstraints();
-        pGbc.gridx = 0;
-        pGbc.weightx = 1.0;
-        pGbc.anchor = GridBagConstraints.WEST;
-
-        JLabel proxyHeading = new JLabel("Role Access Check (Protection Proxy)");
-        proxyHeading.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        proxyHeading.setForeground(DEEP_NAVY);
-        pGbc.gridy = 0;
-        pGbc.fill = GridBagConstraints.HORIZONTAL;
-        pGbc.insets = new Insets(0, 0, 10, 0);
-        proxyBox.add(proxyHeading, pGbc);
-
-        JPanel btnRow = new JPanel();
-        btnRow.setLayout(new BoxLayout(btnRow, BoxLayout.X_AXIS));
-        btnRow.setOpaque(false);
-
-        JButton testBookBtn = createPrimaryButton("Book Shipment", 145, 36);
-        JButton testCancelBtn = createSecondaryButton("Cancel Pickup", 145, 36);
-        testBookBtn.setMaximumSize(new Dimension(145, 36));
-        testCancelBtn.setMaximumSize(new Dimension(145, 36));
-        btnRow.add(testBookBtn);
-        btnRow.add(Box.createHorizontalStrut(10));
-        btnRow.add(testCancelBtn);
-
-        pGbc.gridy = 1;
-        pGbc.fill = GridBagConstraints.NONE;
-        pGbc.insets = new Insets(0, 0, 10, 0);
-        proxyBox.add(btnRow, pGbc);
-
-        JLabel proxyFeedback = new JLabel("Test role enforcement for " + user.getRole() + ".");
-        proxyFeedback.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        proxyFeedback.setForeground(SLATE_GRAY);
-        pGbc.gridy = 2;
-        pGbc.fill = GridBagConstraints.HORIZONTAL;
-        pGbc.insets = new Insets(0, 0, 0, 0);
-        proxyBox.add(proxyFeedback, pGbc);
-
-        testBookBtn.addActionListener(e -> {
-            try {
-                String msg = facade.getProtectedService().bookShipment("SHP-1001");
-                proxyFeedback.setForeground(SUCCESS_GREEN);
-                proxyFeedback.setText(msg);
-            } catch (SecurityException ex) {
-                proxyFeedback.setForeground(ERROR_RED);
-                proxyFeedback.setText(ex.getMessage());
-            }
-        });
-
-        testCancelBtn.addActionListener(e -> {
-            try {
-                String msg = facade.getProtectedService().cancelPickup("SHP-1001");
-                proxyFeedback.setForeground(SUCCESS_GREEN);
-                proxyFeedback.setText(msg);
-            } catch (SecurityException ex) {
-                proxyFeedback.setForeground(ERROR_RED);
-                proxyFeedback.setText(ex.getMessage());
-            }
-        });
-
-        gbc.gridy = 2;
-        gbc.insets = new Insets(0, 0, 0, 0);
-        card.add(proxyBox, gbc);
-
-        page.add(card);
-        return page;
     }
 
     private JPanel buildAddressBookPage() {
@@ -641,8 +514,8 @@ public class DashboardForm {
         String city = cityField.getText().trim();
         String country = countryField.getText().trim();
 
-        if (label.isEmpty() || street.isEmpty()) {
-            JOptionPane.showMessageDialog(rootPanel, "Label and Street address are required.", "Missing Fields", JOptionPane.WARNING_MESSAGE);
+        if (label.isEmpty() || street.isEmpty() || city.isEmpty()) {
+            JOptionPane.showMessageDialog(rootPanel, "Label, Street address, and City are required.", "Missing Fields", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -671,12 +544,11 @@ public class DashboardForm {
         if (confirm != JOptionPane.YES_OPTION) return;
 
         int previousIndex = addressList.getSelectedIndex();
-        try {
-            facade.deleteAddress(activeAddress.getAddressId());
-        } catch (UnsupportedOperationException ex) {
+        boolean deleted = facade.deleteAddress(activeAddress.getAddressId());
+        if (!deleted) {
             JOptionPane.showMessageDialog(
                     rootPanel,
-                    "AuthService returned a read-only address list. Add deleteAddress() in AuthService.",
+                    "Address not found or could not be deleted.",
                     "Delete Failed",
                     JOptionPane.ERROR_MESSAGE
             );

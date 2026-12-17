@@ -73,4 +73,29 @@ public class AuthService {
         }
         throw new IllegalArgumentException("Address not found: " + addressId);
     }
+
+    public Address updateAddress(String userId, String addressId, String label, String contactName,
+                                 String phone, String street, String city, String country) {
+        List<Address> list = addressBooks.getOrDefault(userId, List.of());
+        for (Address addr : list) {
+            if (addr.getAddressId().equals(addressId)) {
+                addr.setLabel(label);
+                addr.setContactName(contactName);
+                addr.setPhone(phone);
+                addr.setStreet(street);
+                addr.setCity(city);
+                addr.setCountry(country);
+                return addr;
+            }
+        }
+        throw new IllegalArgumentException("Address not found: " + addressId);
+    }
+
+    public boolean deleteAddress(String userId, String addressId) {
+        List<Address> list = addressBooks.get(userId);
+        if (list == null) {
+            return false;
+        }
+        return list.removeIf(addr -> addr.getAddressId().equals(addressId));
+    }
 }
